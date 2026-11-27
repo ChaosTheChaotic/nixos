@@ -237,6 +237,20 @@ in
             fi
             exec ${pkgs.mpv}/bin/mpv "$@"
           '';
+
+          # SCR_PORTAL=0 concord: never use the console portal
+          # SCR_PORTAL=1 concord: force it
+          portalGate = ''
+            case "''${SCR_PORTAL:-auto}" in
+              1) scr_portal=1 ;;
+              0) scr_portal= ;;
+              *) if [ -z "''${WAYLAND_DISPLAY:-}''${DISPLAY:-}" ]; then scr_portal=1; else scr_portal=; fi ;;
+            esac
+            if [ -n "$scr_portal" ] && [ -z "''${SCR_PORTAL_ACTIVE:-}" ]; then
+              export SCR_PORTAL_ACTIVE=1
+              exec ${osConfig.capture.portalRun}/bin/scr-portal-run "$0" "$@"
+            fi
+          '';
         in
         {
           enable = true;
@@ -251,7 +265,10 @@ in
             ];
             buildInputs = [ pkgs.makeWrapper ];
             postBuild = ''
-              wrapProgram $out/bin/concord --run 'set -a; source ${osConfig.age.secrets.dc-tkn.path}; set +a' --prefix PATH : ${mpvBcon}/bin
+              wrapProgram $out/bin/concord \
+                --run 'set -a; source ${osConfig.age.secrets.dc-tkn.path}; set +a' \
+                --run ${lib.escapeShellArg portalGate} \
+                --prefix PATH : ${mpvBcon}/bin
             '';
           };
           settings = {
