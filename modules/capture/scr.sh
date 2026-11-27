@@ -7,10 +7,12 @@ scr rec start [name]     record in the background; new segment on every VT chang
 scr rec stop|toggle|status
 scr stream <url>         live stream (srt://, rtmp://, rtsp://, udp://); Ctrl+C stops
 scr planes               list the planes/CRTCs ffmpeg sees (to find SCR_PLANE / SCR_CRTC)
+scr raw                  video-only PAM/RGBA frames on stdout (used by scr-portal for screen sharing)
 
 env: SCR_DEVICE=/dev/dri/cardN  SCR_PLANE=<id>  SCR_CRTC=<id>  SCR_FPS=30
      SCR_PIPE=vaapi|cpu  SCR_AUDIO=<pulse source, e.g. @DEFAULT_MONITOR@>
      SCR_BITRATE=4M (stream)  SCR_OUTDIR=~/Screenshots (files)
+     SCR_SIZE=WxH (raw: pin output size, letterboxed)
 USAGE
 }
 
@@ -69,6 +71,18 @@ else
 	vf_shot="hwdownload,format=bgr0"
 fi
 
+vf_raw="$vf_shot"
+if [ -n "${SCR_SIZE:-}" ]; then
+	if ! [[ "$SCR_SIZE" =~ ^[0-9]+x[0-9]+$ ]]; then
+		echo "scr: SCR_SIZE must look like 1920x1080" >&2
+		exit 2
+	fi
+	rw="${SCR_SIZE%x*}"
+	rh="${SCR_SIZE#*x}"
+	vf_raw+=",scale=$rw:$rh:force_original_aspect_ratio=decrease,pad=$rw:$rh:(ow-iw)/2:(oh-ih)/2"
+fi
+vf_raw+=",format=rgba"
+
 enc_rec() {
 	if [ "$pipe" = vaapi ]; then
 		echo -c:v h264_vaapi -qp 23
@@ -97,6 +111,12 @@ cmd_shot() {
 	mkdir -p "$(dirname "$out")"
 	"$ff" -nostdin -loglevel error -y "${in_args[@]}" -vf "$vf_shot" -frames:v 1 "$out"
 	echo "$out"
+}
+
+# PAM frames carry their own size
+# reader signals ffmpeg directly
+cmd_raw() {
+	exec "$ff" -nostdin -loglevel error "${in_args[@]}" -vf "$vf_raw" -f image2pipe -c:v pam pipe:1
 }
 
 cmd_planes() {
@@ -212,6 +232,7 @@ case "${1:-}" in
 		cmd_stream "$@"
 		;;
 	planes) cmd_planes ;;
+	raw) cmd_raw ;;
 	_recloop)
 		shift
 		echo $$ >"$pidfile"
