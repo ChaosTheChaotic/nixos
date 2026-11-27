@@ -2290,6 +2290,7 @@
         ],
         "nixvim": "nixvim",
         "nvp-alpha-nvim": "nvp-alpha-nvim",
+        "nvp-asm-for-nvim": "nvp-asm-for-nvim",
         "nvp-colorful-menu-nvim": "nvp-colorful-menu-nvim",
         "nvp-conform-nvim": "nvp-conform-nvim",
         "nvp-dressing-nvim": "nvp-dressing-nvim",
@@ -2337,6 +2338,22 @@
       "original": {
         "owner": "goolord",
         "repo": "alpha-nvim",
+        "type": "github"
+      }
+    },
+    "nvp-asm-for-nvim": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795690907,
+        "narHash": "sha256-7IyTKEbDRDUiLu0tTrCUCfezi6cpkWfprlg6D9qXW7M=",
+        "owner": "0xdeadf1sh",
+        "repo": "AssemblyForNeovim",
+        "rev": "404becb88d0ecdd40ed281684128c8cc8c436ec4",
+        "type": "github"
+      },
+      "original": {
+        "owner": "0xdeadf1sh",
+        "repo": "AssemblyForNeovim",
         "type": "github"
       }
     },

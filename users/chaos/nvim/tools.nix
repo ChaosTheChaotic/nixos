@@ -8,14 +8,18 @@
     lazygit
   ];
 
-  extraPlugins = [
-    vp.vim-kitty
+  extraPlugins = with vp; [
+    vim-kitty
     # runtime deps of flutter-tools/telescope/lazygit
-    vp.plenary-nvim
-    vp.dressing-nvim
+    plenary-nvim
+    dressing-nvim
+    asm-for-nvim
   ];
 
-	extraConfigLua = builtins.readFile ./yacht.lua;
+  extraConfigLua = ''
+    ${builtins.readFile ./yacht.lua}
+    require("asm").setup()
+  '';
 
   plugins.telescope = {
     enable = true;
