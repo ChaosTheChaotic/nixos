@@ -274,7 +274,7 @@ in
       enable = true;
       src = inputs.bcon;
 
-      ttys = [ "tty2" ];
+      ttys = [ "tty2" "tty3" ];
 
       polkitPowerRules = true;
       disableBluezSeatMonitoring = true;
