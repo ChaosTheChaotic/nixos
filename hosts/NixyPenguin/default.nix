@@ -60,7 +60,7 @@ in
     };
   };
 
-	# steam-asahi module needs the gtk problem handler set to not abort as it does naturally
+  # steam-asahi module needs the gtk problem handler set to not abort as it does naturally
   programs.steam-asahi.enable = true;
   nixpkgs.config.problems.handlers = {
     "gtk+".broken = "warn";
