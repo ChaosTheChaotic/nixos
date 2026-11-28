@@ -7,25 +7,11 @@
   userName,
   ccache,
   osConfig,
+  master,
   ...
 }:
 
 let
-  master = import inputs.nixpkgs-master {
-    system = pkgs.stdenv.hostPlatform.system;
-    config.allowUnfree = true;
-    overlays = [
-      (final: prev: {
-        pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
-          (python-final: python-prev: {
-            curl-cffi = python-prev.curl-cffi.overridePythonAttrs (oldAttrs: {
-              doCheck = false;
-            });
-          })
-        ];
-      })
-    ];
-  };
   rmpc-custom = pkgs.callPackage ../../pkgs/rmpc.nix {
     inherit arch;
     mpdSrc = inputs.mpd;
@@ -71,9 +57,6 @@ in
   };
 
   config = {
-
-    _module.args.master = master;
-
     home = {
       username = "${userName}";
       homeDirectory = "/home/${userName}";

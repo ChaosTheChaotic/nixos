@@ -111,9 +111,25 @@
               systemExtraSpecialArgs ? { },
             }:
             let
+              master = import inputs.nixpkgs-master {
+                inherit system;
+                config.allowUnfree = true;
+                overlays = [
+                  (final: prev: {
+                    pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
+                      (python-final: python-prev: {
+                        curl-cffi = python-prev.curl-cffi.overridePythonAttrs (oldAttrs: {
+                          doCheck = false;
+                        });
+                      })
+                    ];
+                  })
+                ];
+              };
               sharedArgs = {
                 inherit
                   inputs
+                  master
                   cpuArch
                   consts
                   userName
