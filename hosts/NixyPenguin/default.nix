@@ -13,10 +13,28 @@ let
       makeFlags = (old.makeFlags or [ ]) ++ [ "DTC=${final.buildPackages.dtc}/bin/dtc" ];
     });
   };
+  fexOverlay = final: prev: {
+    fex = ccache.withCmakeLauncher final (
+      prev.fex.overrideAttrs (oldAttrs: {
+        patches = builtins.filter (
+          p:
+          (p.url or "")
+          != "https://github.com/FEX-Emu/FEX/commit/e1ae133ddd31959b9050b619714950996f21c4ac.patch"
+        ) (oldAttrs.patches or [ ]);
+
+        postPatch = (oldAttrs.postPatch or "") + ''
+          substituteInPlace CMakeLists.txt \
+            --replace-fail "DEPENDS guest-libs-32" "" \
+            --replace-fail "DEPENDS guest-libs" ""
+        '';
+      })
+    );
+  };
 in
 {
   nixpkgs.overlays = [
     ubootAsahiFix
+    fexOverlay
   ];
 
   boot.kernelPackages = lib.mkForce (
@@ -39,15 +57,7 @@ in
       asahi-bless
       asahi-btsync
       asahi-wifisync
-      (muvm.override {
-        fex = ccache.withCmakeLauncher pkgs (
-          pkgs.fex.overrideAttrs (oldAttrs: {
-            nativeBuildInputs = (oldAttrs.nativeBuildInputs or [ ]) ++ [
-              pkgs.python3Packages.setuptools
-            ];
-          })
-        );
-      })
+      muvm
       (callPackage ../../pkgs/naev/naev.nix {
         scalefactorPatch = true;
         stdenv = ccache.stdenv pkgs;
