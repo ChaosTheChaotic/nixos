@@ -279,7 +279,10 @@ in
       polkitPowerRules = true;
       disableBluezSeatMonitoring = true;
       settings = {
-        font.main = "JetBrainsMono NF";
+        font = {
+          main = "JetBrainsMono NF";
+          size = 21;
+        };
         keybinds = {
           copy = [ "ctrl+shift+c" ];
           paste = [ "ctrl+shift+v" ];
