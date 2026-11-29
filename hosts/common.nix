@@ -167,15 +167,20 @@ in
       "d %h/.config/xdg-desktop-portal-termfilechooser 0755 - - - -"
       "L+ %h/.config/xdg-desktop-portal-termfilechooser/config - - - - /etc/xdg/xdg-desktop-portal-termfilechooser/config"
     ];
-    user.services.xdg-desktop-portal-termfilechooser = {
-      environment = consts;
-      path = with pkgs; [
-        inotify-tools
-        coreutils
-        gawk
-        "/run/current-system/sw"
-        "/etc/profiles/per-user/${userName}"
-      ];
+    user.services = {
+      xdg-desktop-portal-termfilechooser = {
+        environment = consts;
+        path = with pkgs; [
+          inotify-tools
+          coreutils
+          gawk
+          "/run/current-system/sw"
+          "/etc/profiles/per-user/${userName}"
+        ];
+      };
+      pipewire.wantedBy = [ "default.target" ];
+      pipewire-pulse.wantedBy = [ "default.target" ];
+      wireplumber.wantedBy = [ "default.target" ];
     };
   };
 
