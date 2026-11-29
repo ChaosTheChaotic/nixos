@@ -11,7 +11,6 @@
         music_directory    "~/Music"
         playlist_directory "~/.local/share/mpd/playlists"
         db_file            "~/.local/share/mpd/database"
-        pid_file           "~/.local/share/mpd/pid"
         log_file           "/dev/null"
         state_file         "~/.local/share/mpd/state"
 
