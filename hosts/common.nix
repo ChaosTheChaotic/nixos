@@ -297,6 +297,7 @@ in
       ttys = [
         "tty2"
         "tty3"
+        "tty4"
       ];
 
       polkitPowerRules = true;
