@@ -56,6 +56,8 @@ in
       android-tools
       xdg-desktop-portal-termfilechooser
       inotify-tools
+      jq
+      curl
     ];
     shells = with pkgs; [ zsh ];
     sessionVariables.NIXOS_OZONE_WL = "1";
@@ -251,7 +253,18 @@ in
   };
 
   programs = {
-    zsh.enable = true;
+    zsh = {
+      enable = true;
+      interactiveShellInit = ''
+        nix() {
+          if [[ $1 == flake && ( $2 == update || $2 == lock ) ]]; then
+            nixfup wrap "$@"
+          else
+            command nix "$@"
+          fi
+        }
+      '';
+    };
     direnv = {
       enable = true;
       nix-direnv.enable = true;

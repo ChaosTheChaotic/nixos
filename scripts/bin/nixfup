@@ -1,0 +1,350 @@
+#!/usr/bin/env bash
+# nixfup — commit-log summaries for flake.lock changes.
+#
+#   nixfup wrap <nix args…>       run `nix <args…>`, then summarise what moved in flake.lock
+#   nixfup update [args…]         shorthand for: nixfup wrap flake update [args…]
+#   nixfup log [opts] [INPUT…]    show the commits behind a lock change, in a pager
+#       --from REV  --to REV     compare flake.lock at two git revisions
+#                                (default: worktree vs HEAD; if the worktree is clean,
+#                                 the last two commits that touched flake.lock)
+#       -n N                     only the newest N commits per input
+#
+# Env: NIXUP_MAX (per-input cap while updating, default 15)
+#      NIXUP_PAGER (default "less -FRX"), GITHUB_TOKEN / GH_TOKEN (else nixs access-tokens)
+#
+# Needs: bash >= 4.3, jq, curl (and git for `log`). Nothing is cached on disk: the
+# "old" lock lives in memory during `wrap` and in git history for `log`.
+
+set -uo pipefail
+umask 077
+
+readonly US=$'\x1f'
+readonly PROG=nixfup
+
+warn() { printf '%s: %s\n' "$PROG" "$*" >&2; }
+die() {
+	warn "$*"
+	exit 1
+}
+need() { command -v "$1" >/dev/null 2>&1 || die "missing dependency: $1"; }
+
+# Emits one line per updated input: path, oldrev, newrev, forge, repo, locktype
+IFS= read -r -d '' JQ_CHANGES <<'EOF'
+def locks($lock):
+  $lock.nodes as $n
+  | def descend($key; $prefix):
+      ($n[$key].inputs // {}) | to_entries[]
+      | select(.value | type == "string")
+      | ($prefix + [.key]) as $p
+      | {node: .value, path: ($p | join("/"))}, descend(.value; $p);
+    [descend($lock.root; [])]
+  | sort_by(.path | length)
+  | unique_by(.node)
+  | reduce .[] as $e ({}; .[$e.path] = $n[$e.node].locked);
+
+def forge($l):
+  if $l.type == "github" and (($l.host // "github.com") == "github.com") then
+    {kind: "github", repo: "\($l.owner)/\($l.repo)"}
+  elif $l.type == "git" and (($l.url // "") | test("^https?://github\\.com/")) then
+    {kind: "github",
+     repo: ($l.url | sub("^https?://github\\.com/"; "") | sub("\\.git$"; "") | sub("/+$"; ""))}
+  elif $l.type == "tarball" and $l.rev != null
+       and (($l.url // "") | test("^https://(releases|channels)\\.nixos\\.org/")) then
+    {kind: "github", repo: "NixOS/nixpkgs"}
+  else null end;
+
+locks($old[0]) as $o
+| locks($new[0]) as $n
+| ((($o | keys) + ($n | keys)) | unique)[] as $p
+| select($o[$p] != null and $n[$p] != null and $o[$p] != $n[$p])
+| $n[$p] as $l
+| forge($l) as $f
+| [$p, ($o[$p].rev // ""), ($l.rev // ""), ($f.kind // ""), ($f.repo // ""), ($l.type // "")]
+| join("\u001f")
+EOF
+
+# Stream of .commits arrays, oldest first, sha7 subject, newest first
+IFS= read -r -d '' JQ_COMMITS <<'EOF'
+def clean: explode | map(select(. >= 32 and . != 127 and (. < 128 or . > 159))) | implode;
+(add // []) | reverse | .[0:$want][]
+| [ .sha[0:7],
+    ((.commit.message // "") | split("\n")[0] | clean
+     | if length > $w then .[0:($w - 1)] + "…" else . end) ]
+| join("\u001f")
+EOF
+
+TMP=
+mktmp() {
+	[[ -n $TMP ]] && return 0
+	TMP=$(mktemp -d "${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/nixfup.XXXXXX") || die "mktemp failed"
+	trap 'rm -rf "$TMP"' EXIT
+	trap 'exit 130' INT TERM
+}
+
+ROWS=24 COLS=100 B= D= Z=
+setup_term() { # $1 is fd the report is written to
+	local r c
+	if read -r r c < <(stty size 2>/dev/null </dev/tty) && [[ $r =~ ^[0-9]+$ && $c =~ ^[0-9]+$ ]]; then
+		ROWS=$r COLS=$c
+	fi
+	if [[ -t $1 && -z ${NO_COLOR:-} ]]; then B=$'\e[1m' D=$'\e[2m' Z=$'\e[0m'; fi
+}
+
+flake_dir() { # honours --flake DIR in "$@", else walks up from $PWD to a flake.nix
+	local ref='' prev='' a d
+	for a in "$@"; do
+		[[ $prev == --flake ]] && ref=$a
+		[[ $a == --flake=* ]] && ref=${a#--flake=}
+		prev=$a
+	done
+	if [[ -n $ref ]]; then
+		ref=${ref#path:}
+		[[ -d $ref ]] || return 1
+		(cd "$ref" && pwd)
+		return
+	fi
+	d=$PWD
+	while [[ $d != / ]]; do
+		[[ -f $d/flake.nix ]] && {
+			printf '%s\n' "$d"
+			return 0
+		}
+		d=$(dirname "$d")
+	done
+	return 1
+}
+
+github_token() {
+	local t=${GITHUB_TOKEN:-${GH_TOKEN:-}}
+	if [[ -z $t ]]; then
+		t=$({ nix config show access-tokens 2>/dev/null ||
+			nix show-config 2>/dev/null | sed -n 's/^access-tokens = //p'; } |
+			tr ' ' '\n' | sed -n 's/^github\.com=//p' | head -n1)
+	fi
+	printf '%s' "$t"
+}
+
+gh_get() { # URL → JSON on stdout
+	local -a h=(-H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28')
+	[[ -s $TMP/auth ]] && h+=(-H "@$TMP/auth")
+	curl -fsS --max-time 30 "${h[@]}" "$1"
+}
+
+# fetch_one IDX REPO OLD NEW CAP WIDTH -> $TMP/IDX.out, first line, total, status, then commits
+fetch_one() {
+	local i=$1 repo=$2 old=$3 new=$4 cap=$5 w=$6
+	local out=$TMP/$i.out err=$TMP/$i.err
+	local base="https://api.github.com/repos/$repo/compare/$old...$new"
+	local p1 total status want pages first pg pj
+
+	p1=$(gh_get "$base?per_page=100&page=1" 2>"$err") || {
+		echo ERR >"$out"
+		return
+	}
+	total=$(jq -r '.total_commits // 0' <<<"$p1")
+	status=$(jq -r '.status // ""' <<<"$p1")
+	want=$((cap < total ? cap : total))
+	pages=$(((total + 99) / 100))
+	# The API lists oldest -> newest, so the newest want commits sit on the last page(s)
+	first=$(((total - want) / 100 + 1))
+
+	{
+		printf '%s%s%s\n' "$total" "$US" "$status"
+		for ((pg = first; pg <= pages; pg++)); do
+			if ((pg == 1)); then pj=$p1; else pj=$(gh_get "$base?per_page=100&page=$pg" 2>>"$err") || break; fi
+			jq -c '.commits' <<<"$pj"
+		done | jq -r -s --argjson w "$w" --argjson want "$want" "$JQ_COMMITS"
+	} >"$out"
+}
+
+# summarize OLDFILE NEWFILE CAP|auto [INPUT…] -> report on stdout
+summarize() {
+	local oldf=$1 newf=$2 cap=$3
+	shift 3
+	local -a only=("$@") P=() O=() N=() K=() R=()
+	local path old new kind repo type i nf=0 hit w
+
+	while IFS=$US read -r path old new kind repo type; do
+		[[ $type == path ]] && continue # local path inputs have no history to show
+		if ((${#only[@]})); then
+			hit=0
+			for w in "${only[@]}"; do [[ $w == "$path" ]] && hit=1; done
+			((hit)) || continue
+		fi
+		P+=("$path")
+		O+=("$old")
+		N+=("$new")
+		K+=("$kind")
+		R+=("$repo")
+		[[ -n $kind ]] && nf=$((nf + 1))
+	done < <(jq -r -n --slurpfile old "$oldf" --slurpfile new "$newf" "$JQ_CHANGES")
+
+	((${#P[@]})) || return 0
+
+	if [[ $cap == auto ]]; then
+		# Nixs own block (4 lines) + our header/"more"/blank (3) per input
+		cap=$((nf ? (ROWS - 4 - 7 * nf) / nf : 3))
+		((cap > ${NIXUP_MAX:-15})) && cap=${NIXUP_MAX:-15}
+		((cap < 3)) && cap=3
+	fi
+	local width=$((COLS - 13))
+	((width < 20)) && width=20
+
+	if ((nf)); then
+		local tok
+		tok=$(github_token)
+		[[ -n $tok ]] && printf 'Authorization: Bearer %s\n' "$tok" >"$TMP/auth"
+		for i in "${!P[@]}"; do
+			[[ -n ${K[i]} ]] || continue
+			while (($(jobs -rp | wc -l) >= 8)); do wait -n; done
+			fetch_one "$i" "${R[i]}" "${O[i]}" "${N[i]}" "$cap" "$width" &
+		done
+		wait
+	fi
+
+	local truncated=0 total status line sha subj url shown
+	local -a lines
+	printf '\n%sCommits behind the update:%s\n' "$B" "$Z"
+	for i in "${!P[@]}"; do
+		printf '\n  %s%s%s' "$B" "${P[i]}" "$Z"
+		[[ -n ${O[i]} && -n ${N[i]} ]] && printf '  %s → %s' "${O[i]:0:7}" "${N[i]:0:7}"
+		if [[ -z ${K[i]} ]]; then
+			printf '\n    %s(no commit log available for this input type)%s\n' "$D" "$Z"
+			continue
+		fi
+		url="https://github.com/${R[i]}/compare/${O[i]}...${N[i]}"
+		if [[ $(head -n1 "$TMP/$i.out") == ERR ]]; then
+			printf '\n    %s(could not fetch commits: %s)%s\n    %s\n' \
+				"$D" "$(tr '\n' ' ' <"$TMP/$i.err" | sed 's/ *$//')" "$Z" "$url"
+			continue
+		fi
+		{
+			IFS=$US read -r total status
+			mapfile -t lines
+		} <"$TMP/$i.out"
+		case $status in
+			behind) printf '  %s(moved backwards)%s' "$D" "$Z" ;;
+			diverged) printf '  %s(histories diverged)%s' "$D" "$Z" ;;
+		esac
+		if ((total == 0)); then
+			printf '\n    %s(no commits in range)%s\n' "$D" "$Z"
+			continue
+		fi
+		printf '  %s(%s commit%s)%s\n' "$D" "$total" "$([[ $total == 1 ]] || echo s)" "$Z"
+		for line in "${lines[@]}"; do
+			IFS=$US read -r sha subj <<<"$line"
+			printf '    %s%s%s %s\n' "$D" "$sha" "$Z" "$subj"
+		done
+		shown=${#lines[@]}
+		if ((total > shown)); then
+			truncated=1
+			printf '    %s… %d more: %s%s\n' "$D" $((total - shown)) "$url" "$Z"
+		fi
+	done
+	((truncated)) && printf '\n%sFull list: %s log <input>%s\n' "$D" "$PROG" "$Z"
+	return 0
+}
+
+cmd_wrap() {
+	need jq
+	need curl
+	local dir lock='' rc
+	if dir=$(flake_dir "$@"); then lock=$dir/flake.lock; fi
+	mktmp
+	[[ -n $lock && -f $lock ]] && cp "$lock" "$TMP/old.lock"
+
+	nix "$@"
+	rc=$?
+	((rc == 0)) || exit "$rc"
+	[[ -f $TMP/old.lock && -f $lock ]] || exit 0
+	cmp -s "$TMP/old.lock" "$lock" && exit 0
+
+	cp "$lock" "$TMP/new.lock"
+	setup_term 2
+	summarize "$TMP/old.lock" "$TMP/new.lock" auto >&2 || warn "could not build commit summary"
+	exit 0
+}
+
+cmd_log() {
+	need jq
+	need curl
+	need git
+	local from='' to='' cap=1000000
+	local -a names=()
+	while (($#)); do
+		case $1 in
+			--from)
+				from=${2:?--from needs a revision}
+				shift
+				;;
+			--to)
+				to=${2:?--to needs a revision}
+				shift
+				;;
+			-n)
+				cap=${2:?-n needs a number}
+				shift
+				;;
+			-h | --help)
+				usage
+				exit 0
+				;;
+			-*) die "unknown option: $1" ;;
+			*) names+=("$1") ;;
+		esac
+		shift
+	done
+
+	local dir
+	dir=$(flake_dir) || die "no flake.nix found above $PWD"
+	git -C "$dir" rev-parse --git-dir >/dev/null 2>&1 || die "$dir is not a git repository"
+	mktmp
+
+	if [[ -z $from ]]; then
+		if git -C "$dir" diff --quiet HEAD -- flake.lock 2>/dev/null; then
+			# clean worktree, use the last two commits that changed the lock
+			local -a revs
+			mapfile -t revs < <(git -C "$dir" rev-list -n2 HEAD -- flake.lock)
+			((${#revs[@]} == 2)) || die "flake.lock has no earlier version in git history"
+			to=${revs[0]} from=${revs[1]}
+		else
+			from=HEAD
+		fi
+	fi
+
+	git -C "$dir" show "$from:./flake.lock" >"$TMP/old.lock" || die "cannot read flake.lock at $from"
+	if [[ -n $to ]]; then
+		git -C "$dir" show "$to:./flake.lock" >"$TMP/new.lock" || die "cannot read flake.lock at $to"
+	else
+		cp "$dir/flake.lock" "$TMP/new.lock"
+	fi
+
+	setup_term 1
+	local -a pager
+	read -r -a pager <<<"${NIXUP_PAGER:-less -FRX}"
+	if [[ -t 1 ]] && command -v "${pager[0]}" >/dev/null 2>&1; then
+		summarize "$TMP/old.lock" "$TMP/new.lock" "$cap" "${names[@]}" | "${pager[@]}"
+	else
+		summarize "$TMP/old.lock" "$TMP/new.lock" "$cap" "${names[@]}"
+	fi
+}
+
+usage() { sed -n '2,/^$/{/^$/!{s/^# \{0,1\}//;p}}' "${BASH_SOURCE[0]}"; }
+
+case ${1:-} in
+	wrap)
+		shift
+		(($#)) || die "wrap needs the nix arguments"
+		cmd_wrap "$@"
+		;;
+	update)
+		shift
+		cmd_wrap flake update "$@"
+		;;
+	log)
+		shift
+		cmd_log "$@"
+		;;
+	-h | --help | help | '') usage ;;
+	*) die "unknown command '$1' (try --help)" ;;
+esac
