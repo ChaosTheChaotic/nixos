@@ -806,6 +806,26 @@
         "url": "https://install.determinate.systems/determinate-nixd/tag/v3.24.3/x86_64-linux"
       }
     },
+    "dix": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795426425,
+        "narHash": "sha256-QK9/Lzys1pqsgJPcIAre8jTkRKRTjQMhRIYQGrVjTTo=",
+        "owner": "manic-systems",
+        "repo": "dix",
+        "rev": "ad70f41e8e6ed5af42031791b55bf5d0dfe272eb",
+        "type": "github"
+      },
+      "original": {
+        "owner": "manic-systems",
+        "repo": "dix",
+        "type": "github"
+      }
+    },
     "equi": {
       "inputs": {
         "eval": "eval",
@@ -2191,6 +2211,21 @@
         "url": "https://channels.nixos.org/nixpkgs-unstable/nixexprs.tar.zst"
       }
     },
+    "nixtopsy": {
+      "locked": {
+        "lastModified": 1795426408,
+        "narHash": "sha256-RH4EUjl0wx+VIzRy6zamLsNzfh+73fCm68OuKf4cdsM=",
+        "owner": "manic-systems",
+        "repo": "nixtopsy",
+        "rev": "3517742d58366babf3aabd3a7688f6fd85e0c8a2",
+        "type": "github"
+      },
+      "original": {
+        "owner": "manic-systems",
+        "repo": "nixtopsy",
+        "type": "github"
+      }
+    },
     "nixvim": {
       "inputs": {
         "flake-parts": "flake-parts_3",
@@ -2762,6 +2797,7 @@
         "bcon": "bcon",
         "clogite": "clogite",
         "determinate": "determinate",
+        "dix": "dix",
         "equi": "equi",
         "f-sy-h": "f-sy-h",
         "fbb": "fbb",
@@ -2776,6 +2812,7 @@
         "nixpkgs": "nixpkgs_11",
         "nixpkgs-master": "nixpkgs-master",
         "nixpkgs-pinned-kernel": "nixpkgs-pinned-kernel",
+        "nixtopsy": "nixtopsy",
         "nur": "nur",
         "nvim": "nvim",
         "return-youtube-dislike": "return-youtube-dislike",
