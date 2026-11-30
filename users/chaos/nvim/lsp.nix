@@ -128,6 +128,9 @@ in
       zls = {
         enable = true;
         package = pkgs.zls;
+        config.settings.zls = {
+          build_on_save_args = [ "-fincremental" ];
+        };
       };
       hyprls = {
         enable = true;
