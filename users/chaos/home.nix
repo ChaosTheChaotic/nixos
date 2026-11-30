@@ -118,7 +118,6 @@ in
         git-filter-repo
         nix-prefetch-github
         shellcheck
-        nix-output-monitor
         nixSearch
 
         # Custom Inputs

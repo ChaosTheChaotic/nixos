@@ -64,6 +64,11 @@
       url = "github:nix-community/nix-index-database";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    dix = {
+      url = "github:manic-systems/dix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    nixtopsy.url = "github:manic-systems/nixtopsy";
     ltyr.url = "github:ChaosTheChaotic/ltyr";
     equi.url = "path:./users/chaos/equi/plugins";
     balatro.url = "path:./users/chaos/balatro";

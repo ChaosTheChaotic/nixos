@@ -58,6 +58,9 @@ in
       inotify-tools
       jq
       curl
+      nix-output-monitor
+      inputs.dix.packages.${pkgs.stdenv.hostPlatform.system}.default
+      inputs.nixtopsy.packages.${pkgs.stdenv.hostPlatform.system}.default
     ];
     shells = with pkgs; [ zsh ];
     sessionVariables.NIXOS_OZONE_WL = "1";
@@ -262,6 +265,19 @@ in
           else
             command nix "$@"
           fi
+        }
+
+        rb() {
+          setopt localoptions pipefail
+          local prev
+          prev=$(readlink -f /nix/var/nix/profiles/system)
+          systemd-inhibit --what=handle-lid-switch --why="NixOS rebuild" \
+            nixos-rebuild switch --log-format internal-json --elevate=sudo --flake /etc/nixos |& nom --json
+          local rc=$?
+          if (( rc == 0 )) && command -v dix >/dev/null 2>&1; then
+            dix diff "$prev" /run/current-system --full
+          fi
+          return $rc
         }
       '';
     };
