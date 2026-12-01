@@ -70,7 +70,6 @@
     };
     nixtopsy.url = "github:manic-systems/nixtopsy";
     ltyr.url = "github:ChaosTheChaotic/ltyr";
-    equi.url = "path:./users/chaos/equi/plugins";
     balatro.url = "path:./users/chaos/balatro";
     nvim = {
       url = "path:./users/chaos/nvim";
