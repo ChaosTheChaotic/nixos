@@ -1793,11 +1793,11 @@
     },
     "nixpkgs-master": {
       "locked": {
-        "lastModified": 1796148546,
-        "narHash": "sha256-AtJoR9B9CN2Hj2D7XBcejRTNBvNNmxBRvFhWhjBSkHw=",
+        "lastModified": 1796164128,
+        "narHash": "sha256-XyTaDUu0OIpJvUm66L4+BEjE4AYvE2o4Rch9b7tPJyo=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "768ce41055ee87d008bf9baea362057cfa8166b1",
+        "rev": "3b7e127605d96c7324cde14c4c93915b3a127373",
         "type": "github"
       },
       "original": {
@@ -2105,11 +2105,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796148393,
-        "narHash": "sha256-EEBm/60W5w4l9LohW/S15Vt021TuRzbC/LL1/ydxzcY=",
+        "lastModified": 1796164932,
+        "narHash": "sha256-tQGQoogG2zU5TIFLnr5Kr4HufnUOCH4tx0lz2BBbt0s=",
         "owner": "nix-community",
         "repo": "NUR",
-        "rev": "6bd19b805f1dbc5f5263b5183034bba3e3d58123",
+        "rev": "604bfbcf1e16724d578b61cad2b23c189faf2a29",
         "type": "github"
       },
       "original": {
@@ -2413,11 +2413,11 @@
     "nvp-nvim-lspconfig": {
       "flake": false,
       "locked": {
-        "lastModified": 1796122528,
-        "narHash": "sha256-k6Xr/QqGWI0Ibe5vCSzj1Brvhn+g+EDwKuRTr8QT5ug=",
+        "lastModified": 1796161620,
+        "narHash": "sha256-MxuhGxtTScyDnD4lolzkPcVnQu/fZM+/BaKAR4UfmNg=",
         "owner": "neovim",
         "repo": "nvim-lspconfig",
-        "rev": "588dd9e8b239e67d5bbf91eaeb112d6d77c74ace",
+        "rev": "f3734e9e8c25ca94196296d53d3bc861057a1582",
         "type": "github"
       },
       "original": {
@@ -2723,11 +2723,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796037704,
-        "narHash": "sha256-RPXxaeH+QYru3gHcECgrhECLiFpFBjnzrg+/bXbpNQQ=",
+        "lastModified": 1796151532,
+        "narHash": "sha256-63hPYv/hYH04y0RhFwlmJSgnT9QKLQ26Uza3GWH0x5U=",
         "owner": "oxalica",
         "repo": "rust-overlay",
-        "rev": "b444040d9bdb292abbd223922d24d57f7ee8b7cd",
+        "rev": "5543c39be2dcdd4e126736a764789e7ed7af4f74",
         "type": "github"
       },
       "original": {
@@ -2739,11 +2739,11 @@
     "smods": {
       "flake": false,
       "locked": {
-        "lastModified": 1796148408,
-        "narHash": "sha256-JymUZujc9usRyNx2AHRO/wVnYADWq9JOdnNtZvURBF8=",
+        "lastModified": 1796162805,
+        "narHash": "sha256-o9jwZ23N5WY83a/tez5CbKUhIDhAOjjiEX1JDZ0m6ZU=",
         "owner": "Steamodded",
         "repo": "smods",
-        "rev": "7e138f0dad3ea6b5d392e443efc8e926becd4885",
+        "rev": "4eca19ebe3e986be76f51cf4e7d3d5b79bf9beb7",
         "type": "github"
       },
       "original": {
