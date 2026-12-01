@@ -58,10 +58,12 @@ in
       asahi-btsync
       asahi-wifisync
       muvm
-      (callPackage ../../pkgs/naev/naev.nix {
-        scalefactorPatch = true;
-        stdenv = ccache.stdenv pkgs;
-      })
+      (ccache.withSccache pkgs (
+        callPackage ../../pkgs/naev/naev.nix {
+          scalefactorPatch = true;
+          stdenv = ccache.stdenv pkgs;
+        }
+      ))
       #nvimpager
     ];
 

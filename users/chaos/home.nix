@@ -12,11 +12,13 @@
 }:
 
 let
-  rmpc-custom = pkgs.callPackage ../../pkgs/rmpc.nix {
-    inherit arch;
-    mpdSrc = inputs.mpd;
-    stdenv = ccache.stdenv pkgs;
-  };
+  rmpc-custom = (
+    pkgs.callPackage ../../pkgs/rmpc.nix {
+      inherit arch;
+      mpdSrc = inputs.mpd;
+      stdenv = ccache.stdenv pkgs;
+    }
+  );
   tereix = ccache.withCcache pkgs (
     arch.withCflags inputs.tereix.packages.${pkgs.stdenv.hostPlatform.system}.default
   );
@@ -124,7 +126,9 @@ in
           arch.withAll inputs.tree-sitter.packages.${pkgs.stdenv.hostPlatform.system}.default
         ))
         tereix
-        (arch.withRustFlags inputs.ltyr.packages.${pkgs.stdenv.hostPlatform.system}.default)
+        (ccache.withSccache pkgs (
+          arch.withRustFlags inputs.ltyr.packages.${pkgs.stdenv.hostPlatform.system}.default
+        ))
         rmpc-custom
 
         (inputs.nvim.lib.mkNvim {
@@ -147,19 +151,23 @@ in
         enable = true;
         keepHistfile = false;
         modifyZshAutosuggestions = true;
-        package =
-          inputs.clogite.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs
-            (oldAttrs: {
-              env = (oldAttrs.env or { }) // {
-                RUSTFLAGS = arch.rustFlags;
-              };
+        package = (
+          ccache.withZigCache (
+            ccache.withSccache pkgs (
+              inputs.clogite.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (oldAttrs: {
+                env = (oldAttrs.env or { }) // {
+                  RUSTFLAGS = arch.rustFlags;
+                };
 
-              zigBuildTarget = arch.zigTarget;
+                zigBuildTarget = arch.zigTarget;
 
-              zigBuildFlags = builtins.filter (flag: !(lib.hasPrefix "-Dcpu=" flag)) (
-                oldAttrs.zigBuildFlags or [ ]
-              );
-            });
+                zigBuildFlags = builtins.filter (flag: !(lib.hasPrefix "-Dcpu=" flag)) (
+                  oldAttrs.zigBuildFlags or [ ]
+                );
+              })
+            )
+          )
+        );
       };
       vicinae = {
         package = ccache.withCmakeLauncher pkgs (
