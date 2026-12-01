@@ -1570,11 +1570,11 @@
         "rust-overlay": "rust-overlay_2"
       },
       "locked": {
-        "lastModified": 1794712384,
-        "narHash": "sha256-gYdgoV/BgwbQexfy2xNmwWpgVOnXa8T7Iae2hDaeHeY=",
+        "lastModified": 1796111850,
+        "narHash": "sha256-qeTX2nmnE5ZXq76sV2AkQMgTxLPJqxM2hXDuTt2Ax/w=",
         "owner": "ChaosTheChaotic",
         "repo": "ltyr",
-        "rev": "ce25cc87c17a1a194f8c5bacb79bd2e5fd963555",
+        "rev": "83fcfbe6f476a075caac0f2a4937daadef840c93",
         "type": "github"
       },
       "original": {
@@ -1829,11 +1829,11 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1795982266,
-        "narHash": "sha256-sk9MIB3cgpVih+Pj6K2ipWOLRliZpcFeZ2nq/p8mYNM=",
+        "lastModified": 1796088040,
+        "narHash": "sha256-DZtkepjTjvirqKAyKLm4qbj902HLw5399ZGpeftj1HA=",
         "owner": "4evy",
         "repo": "nixcord",
-        "rev": "e1d94ed4466138631f6b8b9615d57184b32d110f",
+        "rev": "5ce1c32916695f15e2ec2672c6af32810c81bfda",
         "type": "github"
       },
       "original": {
@@ -1941,11 +1941,11 @@
     },
     "nixpkgs-master": {
       "locked": {
-        "lastModified": 1796076660,
-        "narHash": "sha256-hmKUA6UcwaSFjp0kfk5lrdNnu73a7fj7z/1kmhT83UE=",
+        "lastModified": 1796109930,
+        "narHash": "sha256-GNIrQu0l9Y75mg99RDpG3IBjnc94xh8cIN5TZvcJwB8=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "e9053fb63d05f958494aaacdf9b7cf620927d7cc",
+        "rev": "5e3f2dc9530617ffe09452867a04696b721d1581",
         "type": "github"
       },
       "original": {
@@ -2184,11 +2184,11 @@
     },
     "nixpkgs_8": {
       "locked": {
-        "lastModified": 1794495034,
-        "narHash": "sha256-E0hYoioqUtM2XmPPvYYpJgdADF5AW9oOoPSEiM9dTHQ=",
+        "lastModified": 1796020869,
+        "narHash": "sha256-jUnXp3BS27F5TjsJ9xoY1wd+FWLFX8XU2AI+4c2gSBo=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "2074cc672349f14240fb7ea90d509e0b643e9dd4",
+        "rev": "7687e73ff4391c39d61e37f5628756e47bfb0cdf",
         "type": "github"
       },
       "original": {
@@ -2279,11 +2279,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796077765,
-        "narHash": "sha256-X28pi6q1eltnZhgBSG0XodeUtrhupYXnjnNIsBo6Ajc=",
+        "lastModified": 1796110336,
+        "narHash": "sha256-+z8H5zDUO2SUyGw63n2qivVappPNRl9jMs5q3dpuUwE=",
         "owner": "nix-community",
         "repo": "NUR",
-        "rev": "c7f2e67b3e97f5a9c9f86ef98617ced882f60f6b",
+        "rev": "786a5aa2d03576bf68319830cdff949fd9cf82d7",
         "type": "github"
       },
       "original": {
@@ -2877,11 +2877,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1794646145,
-        "narHash": "sha256-rpqDyUM/d5fACYB8W+wKxxO57ICWjjalzb2X25oFFkY=",
+        "lastModified": 1796037704,
+        "narHash": "sha256-RPXxaeH+QYru3gHcECgrhECLiFpFBjnzrg+/bXbpNQQ=",
         "owner": "oxalica",
         "repo": "rust-overlay",
-        "rev": "5b87ee0513c29127a01ad06e9cb362ea5ce91e78",
+        "rev": "b444040d9bdb292abbd223922d24d57f7ee8b7cd",
         "type": "github"
       },
       "original": {
@@ -2914,11 +2914,11 @@
     "smods": {
       "flake": false,
       "locked": {
-        "lastModified": 1796011473,
-        "narHash": "sha256-hblXWFg0mgZgETUfc9HEk99Hxwkj6FSn92zz9R4TArY=",
+        "lastModified": 1796091918,
+        "narHash": "sha256-jfeg219HuAwlNldcnpUDlL3VcpyXctaoC9BaHvZxIN0=",
         "owner": "Steamodded",
         "repo": "smods",
-        "rev": "49b4b80b9ec61a913358af9e4108b87a41a013a2",
+        "rev": "0c0a111da62f3f7dbe251d94cb0bfb8cf2f3f430",
         "type": "github"
       },
       "original": {
@@ -3318,11 +3318,11 @@
     "tree-sitter-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1795985021,
-        "narHash": "sha256-+NscEKltkRkOjH6V2ZMOdPVqi2A/nw3DyNXaG1WwAGk=",
+        "lastModified": 1796085664,
+        "narHash": "sha256-lXxRV7OLbxvIJFAiQH/esyfrx2zgQ+45bmrA9UyCAh8=",
         "owner": "tree-sitter",
         "repo": "tree-sitter",
-        "rev": "b5c74b4d907e2b9b8fdc88f914d7abe9144486a1",
+        "rev": "7f8930203e9ae88da94d33b53cb4946d0fa1181a",
         "type": "github"
       },
       "original": {
