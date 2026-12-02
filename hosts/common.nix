@@ -26,6 +26,7 @@ in
     ../modules/ccache.nix
     ../modules/yacht-bcon
     ../modules/capture/capture.nix
+    ../modules/keybinds.nix
     ./common-age.nix
   ];
 
