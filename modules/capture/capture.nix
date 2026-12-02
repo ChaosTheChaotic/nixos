@@ -33,16 +33,7 @@ let
   # ScreenCast portal for TTY/bcon (private bus only, never the real session bus)
   portal = import ./portal.nix { inherit lib pkgs scr; };
 
-  ttyOnly = pkgs.writeShellScript "scr-tty-only" ''
-    sid=$(${pkgs.systemd}/bin/loginctl show-seat seat0 -p ActiveSession --value 2>/dev/null)
-    if [ -n "$sid" ]; then
-      type=$(${pkgs.systemd}/bin/loginctl show-session "$sid" -p Type --value 2>/dev/null)
-      case "$type" in
-        wayland|x11|mir) exit 0 ;;
-      esac
-    fi
-    exec "$@"
-  '';
+  ttyOnly = import ../../lib/ttyOnly.nix { inherit pkgs; };
 in
 {
   options.capture.portalRun = lib.mkOption {
