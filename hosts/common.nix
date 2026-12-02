@@ -172,6 +172,23 @@ in
       "d %h/.config/xdg-desktop-portal-termfilechooser 0755 - - - -"
       "L+ %h/.config/xdg-desktop-portal-termfilechooser/config - - - - /etc/xdg/xdg-desktop-portal-termfilechooser/config"
     ];
+    services = {
+      physlock = {
+        restartIfChanged = false;
+        stopIfChanged = false;
+      };
+      lock-on-logind-lock = {
+        wantedBy = [ "multi-user.target" ];
+        serviceConfig.Restart = "always";
+        script = ''
+          ${pkgs.dbus}/bin/dbus-monitor --system \
+            "type='signal',interface='org.freedesktop.login1.Session',member='Lock'" |
+          while read -r line; do
+            case "$line" in *member=Lock*) ${pkgs.systemd}/bin/systemctl start physlock.service ;; esac
+          done
+        '';
+      };
+    };
     user.services = {
       xdg-desktop-portal-termfilechooser = {
         environment = consts;
@@ -233,6 +250,18 @@ in
     #  };
     #};
     yacht-bcon.enable = true;
+    physlock = {
+      enable = true;
+      allowAnyUser = true;
+      muteKernelMessages = true;
+    };
+    logind.settings.Login = {
+      HandleLidSwitch = "suspend";
+      HandleLidSwitchExternalPower = "lock";
+      HandleLidSwitchDocked = "ignore";
+      IdleAction = "lock";
+      IdleActionSec = "10min";
+    };
   };
 
   time.timeZone = "Europe/London";
