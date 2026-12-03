@@ -345,6 +345,7 @@ in
       settings = {
         adblockTtlHours = 48;
         fileChooser = "terminal";
+        userAgent = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) io.stillhq.swai.com.microsoft.teams/0.0 Chrome/142.0.7444.235 Safari/537.36";
       };
       package = inputs.yacht.lib.wrapQtApp pkgs {
         package = ccache.withCcache pkgs (inputs.fbb.packages.${pkgs.stdenv.hostPlatform.system}.default);
