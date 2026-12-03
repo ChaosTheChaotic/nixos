@@ -53,9 +53,7 @@ in
       chafa
       xxd
       go
-      inputs.rose-pine-hyprcursor.packages.${pkgs.stdenv.hostPlatform.system}.default
       android-tools
-      xdg-desktop-portal-termfilechooser
       inotify-tools
       jq
       curl
@@ -64,21 +62,11 @@ in
       inputs.nixtopsy.packages.${pkgs.stdenv.hostPlatform.system}.default
     ];
     shells = with pkgs; [ zsh ];
-    sessionVariables.NIXOS_OZONE_WL = "1";
     variables = {
       PKG_CONFIG_PATH = "${pkgs.openssl.dev}/lib/pkgconfig";
       C_INCLUDE_PATH = "${pkgs.openssl.dev}/include";
-      XDG_DATA_DIRS = [
-        "${pkgs.hyprland}/share"
-      ];
     }
     // consts;
-
-    etc."xdg/xdg-desktop-portal-termfilechooser/config".text = ''
-      [filechooser]
-      cmd = ${customScripts}/bin/_termfp.sh
-      default_dir = /tmp
-    '';
   };
 
   fonts = {
@@ -111,12 +99,10 @@ in
     };
     settings = {
       extra-substituters = [
-        "https://vicinae.cachix.org"
         "https://install.determinate.systems"
         "https://nix-community.cachix.org"
       ];
       extra-trusted-public-keys = [
-        "vicinae.cachix.org-1:1kDrfienkGHPYbkpNj1mWTr7Fm1+zcenzgTizIcI3oc="
         "cache.flakehub.com-3:hJuILl5sVK4iKm86JzgdXW12Y2Hwd5G07qKtHTOcDCM="
         "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
       ];
@@ -169,10 +155,6 @@ in
     settings.Manager = {
       DefaultTimeoutStartSec = "90s";
     };
-    user.tmpfiles.rules = [
-      "d %h/.config/xdg-desktop-portal-termfilechooser 0755 - - - -"
-      "L+ %h/.config/xdg-desktop-portal-termfilechooser/config - - - - /etc/xdg/xdg-desktop-portal-termfilechooser/config"
-    ];
     services = {
       physlock = {
         restartIfChanged = false;
@@ -191,16 +173,6 @@ in
       };
     };
     user.services = {
-      xdg-desktop-portal-termfilechooser = {
-        environment = consts;
-        path = with pkgs; [
-          inotify-tools
-          coreutils
-          gawk
-          "/run/current-system/sw"
-          "/etc/profiles/per-user/${userName}"
-        ];
-      };
       pipewire.wantedBy = [ "default.target" ];
       pipewire-pulse.wantedBy = [ "default.target" ];
       wireplumber.wantedBy = [ "default.target" ];
@@ -241,7 +213,7 @@ in
       alsa.enable = true;
       alsa.support32Bit = true;
     };
-    flatpak.enable = true;
+    #flatpak.enable = true;
     openssh.enable = true;
     #kmscon = {
     #  enable = true;
@@ -328,12 +300,6 @@ in
         stdenv.cc.cc.lib
       ];
     };
-    hyprland = {
-      enable = true;
-      withUWSM = true;
-      xwayland.enable = true;
-    };
-    kdeconnect.enable = true;
     git.enable = true;
 
     bcon = {
@@ -356,7 +322,6 @@ in
         keybinds = {
           copy = [ "ctrl+shift+c" ];
           paste = [ "ctrl+shift+v" ];
-          screenshot = [ "ctrl+shift+s" ];
           search = [ "ctrl+shift+f" ];
           scroll_up = [ "ctrl+shift+u" ];
           scroll_down = [ "ctrl+shift+d" ];
@@ -410,24 +375,6 @@ in
       "usb"
     ];
     shell = pkgs.zsh;
-  };
-
-  xdg.portal = {
-    enable = true;
-    extraPortals = with pkgs; [
-      xdg-desktop-portal-hyprland
-      xdg-desktop-portal-gtk
-      xdg-desktop-portal-termfilechooser
-    ];
-    config = {
-      common = {
-        default = [
-          "hyprland"
-          "gtk"
-        ];
-        "org.freedesktop.impl.portal.FileChooser" = [ "termfilechooser" ];
-      };
-    };
   };
 
   documentation = {

@@ -1,5 +1,4 @@
 {
-  config,
   pkgs,
   inputs,
   consts,
@@ -11,9 +10,6 @@
   config = {
     home = {
       sessionVariables = {
-        GSK_RENDERER = "ngl";
-        GDK_BACKEND = "wayland";
-        LAYER_SHELL_ENABLE = "1";
         GI_TYPELIB_PATH =
           with pkgs;
           lib.makeSearchPath "lib/girepository-1.0" [
@@ -26,14 +22,6 @@
           lib.makeSearchPath "lib" [
             sqlite.out
             libunwind.out
-          ];
-        XDG_DATA_DIRS = "${config.apps}:$XDG_DATA_DIRS";
-        QML_IMPORT_PATH =
-          with pkgs;
-          lib.makeSearchPath "lib/qt-6/qml" [
-            quickshell
-            kdePackages.qtdeclarative
-            kdePackages.bluez-qt
           ];
       }
       // consts;
@@ -52,7 +40,6 @@
           mv = "mv -v";
           img = "chafa -f kitty --align center --view-size \"$(tput cols)x\"";
           lg = "lazygit";
-          prismlauncher = "prismlauncher -d ${config.dotfiles}/PrismLauncher";
           scrcpy = "scrcpy --render-driver=opengl";
         };
         sessionVariables.EDITOR = "nvim";

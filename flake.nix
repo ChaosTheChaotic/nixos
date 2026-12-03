@@ -16,15 +16,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     agenix.url = "github:ryantm/agenix";
-    rose-pine-hyprcursor = {
-      url = "github:ndom91/rose-pine-hyprcursor";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    vicinae.url = "github:vicinaehq/vicinae";
-    vicinae-extensions = {
-      url = "github:vicinaehq/extensions";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     f-sy-h = {
       url = "github:z-shell/F-Sy-H";
       flake = false;
@@ -42,6 +33,7 @@
       url = "github:pystardust/ani-cli";
       flake = false;
     };
+    # TODO: Check if there is a way to run steam and games w/o a whole compositor
     steam-asahi = {
       url = "github:thatwhichisdev/steam-asahi";
       inputs.nixpkgs.follows = "nixpkgs-master";
@@ -59,7 +51,8 @@
       url = "file+https://clients2.google.com/service/update2/crx?response=redirect&prodversion=131.0&acceptformat=crx2,crx3&x=id%3Dgebbhagfogifgggkldgodflihgfeippi%26uc";
       flake = false;
     };
-    nix-flatpak.url = "github:gmodena/nix-flatpak/?ref=latest";
+    # TODO: Check how compatible this may be with whatever sober needs to run
+    #nix-flatpak.url = "github:gmodena/nix-flatpak/?ref=latest";
     nix-index-database = {
       url = "github:nix-community/nix-index-database";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -88,9 +81,8 @@
       home-manager,
       agenix,
       steam-asahi,
-      vicinae,
       stylix,
-      nix-flatpak,
+      #nix-flatpak,
       determinate,
       nix-index-database,
       fbb,
@@ -189,7 +181,7 @@
                 determinate.nixosModules.default
                 stylix.nixosModules.stylix
                 fbb.nixosModules.default
-                nix-flatpak.nixosModules.nix-flatpak
+                #nix-flatpak.nixosModules.nix-flatpak
                 nix-index-database.nixosModules.default
                 yacht.nixosModules.default
                 { environment.systemPackages = [ agenix.packages.${system}.default ]; }
@@ -199,7 +191,6 @@
                   home-manager.useUserPackages = true;
                   home-manager.extraSpecialArgs = sharedArgs;
                   home-manager.sharedModules = [
-                    vicinae.homeManagerModules.default
                     clogite.homeManagerModules.default
                     yacht.homeManagerModules.default
                   ];

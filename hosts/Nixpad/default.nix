@@ -41,7 +41,8 @@
     DefaultTimeoutStopSec = "10s";
   };
 
-  services.flatpak.packages = [ "org.vinegarhq.Sober" ];
+  # TODO: See if there is a way to have Sober run w/o wayland
+  #services.flatpak.packages = [ "org.vinegarhq.Sober" ];
 
   programs.steam = {
     enable = true;

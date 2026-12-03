@@ -24,7 +24,6 @@ let
     "git_rebase"
     "go"
     "html"
-    "hyprlang"
     "java"
     "javascript"
     "json"

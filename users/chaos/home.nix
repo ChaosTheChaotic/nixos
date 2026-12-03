@@ -1,5 +1,4 @@
 {
-  config,
   pkgs,
   lib,
   inputs,
@@ -27,7 +26,6 @@ in
   imports = [
     ./shell.nix
     ./cli.nix
-    ./gui.nix
     ./rmpc.nix
     ./mpd.nix
     ./music-rename.nix
@@ -37,30 +35,11 @@ in
     ../../modules/palette.nix
   ];
 
-  options = {
-    dotfiles = lib.mkOption {
-      type = lib.types.path;
-      default = ../../config;
-      example = ../../config;
-      description = "Location of dotfiles";
-    };
-    apps = lib.mkOption {
-      type = lib.types.path;
-      default = ../../apps;
-      example = ../../apps;
-      description = "Location of applications";
-    };
-  };
-
   config = {
     home = {
       username = "${userName}";
       homeDirectory = "/home/${userName}";
       stateVersion = "25.11";
-      file = {
-        ".config/hypr".source = config.lib.file.mkOutOfStoreSymlink "${config.dotfiles}/hypr";
-        ".config/quickshell".source = config.lib.file.mkOutOfStoreSymlink "${config.dotfiles}/quickshell";
-      };
       packages = with pkgs; [
         # Development
         gcc
@@ -81,8 +60,6 @@ in
         nixfmt
         typescript
         zig
-        kdePackages.qtdeclarative
-        wf-recorder
         master.odin
         license-generator
 
@@ -92,17 +69,8 @@ in
         mpv
         imagemagick
         master.spotdl
-        prismlauncher
-        kdePackages.kdeconnect-kde
-        libunwind
-        qalculate-qt
-        wbg
         libnotify
-        slurp
-        wl-clipboard
-        playerctl
         sd
-        grim
         master.yt-dlp
         kdePackages.bluez-qt
         (master.ani-cli.overrideAttrs (oldAttrs: {
@@ -137,7 +105,6 @@ in
 
     programs = {
       home-manager.enable = true;
-      quickshell.enable = true;
       yacht = {
         enable = true;
         ttyWrap = true;
@@ -163,53 +130,6 @@ in
             )
           )
         );
-      };
-      vicinae = {
-        package = ccache.withCmakeLauncher pkgs (
-          inputs.vicinae.packages.${pkgs.stdenv.hostPlatform.system}.default.override {
-            nodejs = pkgs.nodejs;
-          }
-        );
-        enable = true;
-        systemd = {
-          enable = true;
-          environment = {
-            USE_LAYER_SHELL = 1;
-            QSG_RHI_BACKEND = "vulkan";
-          };
-        };
-        settings = {
-          search_files_in_root = true;
-          theme = {
-            dark = {
-              name = "rose-pine-moon";
-              icon = "oomox-rose-pine-moon";
-            };
-          };
-          launcher_window = {
-            opacity = 0.7;
-          };
-          telemetry = {
-            system_info = false;
-          };
-          favourites = [
-            "clipboard:history"
-            "applications:floorp"
-            "applications:equibop"
-          ];
-        };
-        extensions = with inputs.vicinae-extensions.packages.${pkgs.stdenv.hostPlatform.system}; [
-          # TODO: Monitor the commented out extensions for when they are fixed
-          #bluetooth
-          #dbus
-          nix
-          process-manager
-          player-pilot
-          #systemd
-          fuzzy-files
-          wifi-commander
-          nerdfont-search
-        ];
       };
       concord =
         let

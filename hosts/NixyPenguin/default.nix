@@ -58,6 +58,7 @@ in
       asahi-btsync
       asahi-wifisync
       muvm
+      # TODO: See if this can be used without wayland
       (ccache.withSccache pkgs (
         callPackage ../../pkgs/naev/naev.nix {
           scalefactorPatch = true;

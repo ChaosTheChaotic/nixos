@@ -14,6 +14,7 @@
         ignores = [ ".git/" ];
       };
       aria2.enable = false;
+      cava.enable = true;
       jq.enable = true;
       ripgrep-all.enable = false;
       ripgrep.enable = true;
