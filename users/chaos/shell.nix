@@ -50,7 +50,7 @@
           lt = "eza -alT --ignore-glob=\".gradle|buildSrc|.git|node_modules|build|dist|target|.cache|.direnv|.zig-cache|.tx_cache|zig-out|zig-pkg\"";
           cp = "cp -rv";
           mv = "mv -v";
-          img = "kitty icat";
+          img = "chafa -f kitty --align center --view-size \"$(tput cols)x\"";
           lg = "lazygit";
           prismlauncher = "prismlauncher -d ${config.dotfiles}/PrismLauncher";
           scrcpy = "scrcpy --render-driver=opengl";
