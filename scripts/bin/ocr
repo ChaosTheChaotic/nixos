@@ -4,18 +4,18 @@ source "$UTIL_SCRIPT_DIR/err.sh"
 source "$UTIL_SCRIPT_DIR/check_installed.sh"
 
 read -d '' -r USAGE <<-EOF
-Usage: ocr [flags]
-Uses OCR on an area of the screen
+	Usage: ocr [flags]
+	Uses OCR on an area of the screen
 
-Options:
-  -h  Show this help message
-  -c  Write output to clipboard (requires yacht copy)
-  -d  [DIR] Write output to specified directory or ~/OCR
-  -n  Show output in notification
-  -o  Write output to stdout
-  -s  Suppress status notifications
+	Options:
+	  -h  Show this help message
+	  -c  Write output to clipboard (requires yacht copy)
+	  -d  [DIR] Write output to specified directory or ~/OCR
+	  -n  Show output in notification
+	  -o  Write output to stdout
+	  -s  Suppress status notifications
 
-At least one of -c, -o, -d, or -n must be specified.
+	At least one of -c, -o, -d, or -n must be specified.
 EOF
 
 clip=false
@@ -26,97 +26,107 @@ stdout=false
 od="$HOME/OCR"
 
 parse_opts() {
-  local OPTIND OPTARG opt
+	local OPTIND OPTARG opt
 
-  while getopts 'hcd:nso' opt; do
-    case "$opt" in
-      c)
-        clip=true
-        ;;
-      d)
-        fs=true
-        od="${OPTARG:-$HOME/OCR}"
-        ;;
-      n)
-        notif=true
-        ;;
-      s)
-        status=false
-        ;;
-      o)
-        stdout=true
-        ;;
-      h)
-        echo "$USAGE"
-        exit 0
-        ;;
-      *)
-        echo "$USAGE" >&2
-        exit 1
-        ;;
-    esac
-  done
+	while getopts 'hcd:nso' opt; do
+		case "$opt" in
+			c)
+				clip=true
+				;;
+			d)
+				fs=true
+				od="${OPTARG:-$HOME/OCR}"
+				;;
+			n)
+				notif=true
+				;;
+			s)
+				status=false
+				;;
+			o)
+				stdout=true
+				;;
+			h)
+				echo "$USAGE"
+				exit 0
+				;;
+			*)
+				echo "$USAGE" >&2
+				exit 1
+				;;
+		esac
+	done
 }
 
 parse_opts "$@"
 
 if ! $clip && ! $fs && ! $notif && ! $stdout; then
-  fatal "Error: You must specify at least one of -c, -o, -d, or -n"
-  echo "$USAGE" >&2
-  exit 1
+	fatal "Error: You must specify at least one of -c, -o, -d, or -n"
+	echo "$USAGE" >&2
+	exit 1
 fi
 
 # Check dependencies early
+check_installed "scr"
 check_installed "tesseract"
 
 if $clip; then
-  check_installed "yacht"
+	check_installed "yacht"
 fi
 
-if $notif || ($status && ($fs || $clip)); then
-  check_installed "notify-send"
-fi
-
-if $fs; then
-  mkdir -p "$od" || {
-    fatal "Failed to create directory: $od" "1"
-  }
-fi
-
-ocr_text=$(screenshot -o 2>/dev/null | tesseract - - 2>/dev/null)
-
-if [ $? -ne 0 ] || [ -z "$ocr_text" ]; then
-  if $status; then
-    notify-send -u critical "OCR" "Failed to capture or recognize text"
-  fi
-  fatal "OCR failed - no text recognized or capture failed" "1"
+if $notif || ($status && ($fs || $clip) ); then
+	check_installed "notify-send"
 fi
 
 if $fs; then
-  filename="$od/ocr_$(date +%Y%m%d_%H%M%S).txt"
-  echo "$ocr_text" >"$filename"
-  if $status; then
-    notify-send -u low "OCR" "Text saved to $(basename "$filename")"
-  fi
+	mkdir -p "$od" || {
+		fatal "Failed to create directory: $od" "1"
+	}
+fi
+
+tmp_img="$(mktemp --suffix=.png)"
+trap 'rm -f "$tmp_img"' EXIT
+
+ocr_text=""
+if scr shot "$tmp_img" >/dev/null 2>&1 && [ -s "$tmp_img" ]; then
+	ocr_text=$(tesseract "$tmp_img" - 2>/dev/null)
+	ocr_rc=$?
+else
+	ocr_rc=1
+fi
+
+if [ "$ocr_rc" -ne 0 ] || [ -z "$ocr_text" ]; then
+	if $status; then
+		notify-send -u critical "OCR" "Failed to capture or recognize text"
+	fi
+	fatal "OCR failed - no text recognized or capture failed" "1"
+fi
+
+if $fs; then
+	filename="$od/ocr_$(date +%Y%m%d_%H%M%S).txt"
+	echo "$ocr_text" >"$filename"
+	if $status; then
+		notify-send -u low "OCR" "Text saved to $(basename "$filename")"
+	fi
 fi
 
 if $clip; then
-  echo "$ocr_text" | yacht copy
-  if $status; then
-    notify-send -u low "OCR" "Text copied to clipboard"
-  fi
+	echo "$ocr_text" | yacht copy
+	if $status; then
+		notify-send -u low "OCR" "Text copied to clipboard"
+	fi
 fi
 
 if $notif; then
-  # Truncate text for notification
-  if [ ${#ocr_text} -gt 100 ]; then
-    notify_text="${ocr_text:0:97}..."
-  else
-    notify_text="$ocr_text"
-  fi
-  notify-send "OCR Text" "$notify_text"
+	# Truncate text for notification
+	if [ ${#ocr_text} -gt 100 ]; then
+		notify_text="${ocr_text:0:97}..."
+	else
+		notify_text="$ocr_text"
+	fi
+	notify-send "OCR Text" "$notify_text"
 fi
 
 if $stdout; then
-  echo "$ocr_text"
+	echo "$ocr_text"
 fi
