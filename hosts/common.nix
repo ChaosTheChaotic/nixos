@@ -307,6 +307,7 @@ in
       src = inputs.bcon;
 
       ttys = [
+        "tty1"
         "tty2"
         "tty3"
         "tty4"
