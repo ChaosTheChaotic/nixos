@@ -20,7 +20,7 @@ let
     exec nix-search-tv print | ${pkgs.fzf}/bin/fzf \
       --preview 'nix-search-tv preview {}' \
       --scheme history \
-      --bind 'ctrl-y:execute-silent(nix-search-tv source {} | wl-copy 2>/dev/null || true)'
+      --bind 'ctrl-y:execute-silent(nix-search-tv source {} | yacht copy 2>/dev/null || true)'
   '';
 in
 {
