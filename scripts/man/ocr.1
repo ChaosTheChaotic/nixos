@@ -6,9 +6,7 @@ OCR \- Performs optical character recognition on a screen region and outputs the
 [\fB\-c\fR] [\fB\-d\fR [\fIdirectory\fR]] [\fB\-n\fR] [\fB\-o\fR] [\fB\-s\fR] [\fB\-h\fR]
 .SH DESCRIPTION
 .B ocr
-is a wrapper script that captures a screen region using
-.MR screenshot 1
-and performs OCR using
+is a wrapper script that captures a screen region using scr
 .MR tesseract 1 .
 .PP
 The script requires at least one output option (\fB-c\fR, \fB-o\fR, \fB-d\fR, or \fB-n\fR) to be specified.
@@ -20,8 +18,7 @@ By default, status notifications are shown for operations unless suppressed with
 Print the help message and exit.
 .TP
 .B \-c
-Write the recognized text to the system clipboard using
-.MR wl-copy 1 .
+Write the recognized text to the system clipboard using yacht
 .TP
 .B \-d [\fIdirectory\fR]
 Save the recognized text to a file. If a
@@ -67,15 +64,6 @@ Select a screen region, copy text to clipboard, and save to default OCR director
 .B ocr -o | wc -w
 Select a screen region, output text to stdout, and count the words.
 .SH SEE ALSO
-.MR screenshot 1 ,
 .MR tesseract 1 ,
-.MR wl-copy 1 ,
 .MR notify-send 1
 .SH NOTES
-The script depends on the
-.B screenshot
-utility for screen capture, which itself uses
-.MR grim 1
-and
-.MR slurp 1
-on Wayland compositors.

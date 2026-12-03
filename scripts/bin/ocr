@@ -9,7 +9,7 @@ Uses OCR on an area of the screen
 
 Options:
   -h  Show this help message
-  -c  Write output to clipboard (requires wl-copy)
+  -c  Write output to clipboard (requires yacht copy)
   -d  [DIR] Write output to specified directory or ~/OCR
   -n  Show output in notification
   -o  Write output to stdout
@@ -70,7 +70,7 @@ fi
 check_installed "tesseract"
 
 if $clip; then
-  check_installed "wl-copy"
+  check_installed "yacht"
 fi
 
 if $notif || ($status && ($fs || $clip)); then
@@ -101,7 +101,7 @@ if $fs; then
 fi
 
 if $clip; then
-  echo "$ocr_text" | wl-copy
+  echo "$ocr_text" | yacht copy
   if $status; then
     notify-send -u low "OCR" "Text copied to clipboard"
   fi
