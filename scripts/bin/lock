@@ -1,7 +1,0 @@
-#!/usr/bin/env bash
-
-source "$UTIL_SCRIPT_DIR/check_installed.sh"
-
-check_installed "hyprlock"
-
-$NIX_CFG_DIR/config/hypr/hyprscripts/hyprlock-run/panels && hyprlock -q

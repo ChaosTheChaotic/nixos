@@ -23,15 +23,6 @@ let
 
   luaProfiles = [
     {
-      # Hyprlands lua config
-      dirNames = [
-        "hypr"
-        "hyprland"
-      ];
-      library = [ "/run/current-system/sw/share/hypr/stubs" ];
-      globals = [ "hl" ];
-    }
-    {
       # Neovim lua (any dir called nvim/vim)
       dirNames = [
         "nvim"
@@ -131,10 +122,6 @@ in
         config.settings.zls = {
           build_on_save_args = [ "-fincremental" ];
         };
-      };
-      hyprls = {
-        enable = true;
-        package = pkgs.hyprls;
       };
       nixd = {
         enable = true;

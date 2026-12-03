@@ -81,25 +81,6 @@ in
       Install.WantedBy = [ "default.target" ];
     };
 
-    # Exposes MPD on the session bus so quickshell / vicinae player-pilot /
-    # playerctl -p mpd can see and control it.
-    # TODO: Remove with migration off wayland
-    mpd-mpris = {
-      Unit = {
-        Description = "MPRIS bridge for MPD";
-        After = [ "mpd.service" ];
-        Requires = [ "mpd.service" ];
-        PartOf = [ "mpd.service" ];
-      };
-      Service = {
-        # -no-instance -> stable bus name org.mpris.MediaPlayer2.mpd
-        ExecStart = "${pkgs.mpd-mpris}/bin/mpd-mpris -no-instance -network unix -host %t/mpd/socket";
-        Restart = "on-failure";
-        RestartSec = "2s";
-      };
-      Install.WantedBy = [ "default.target" ];
-    };
-
     bliss-sync = {
       Unit = {
         Description = "Keep blissify database in sync with MPD";
