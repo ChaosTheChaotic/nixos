@@ -12,13 +12,7 @@
 }:
 
 let
-  rmpc-custom = (
-    pkgs.callPackage ../../pkgs/rmpc.nix {
-      inherit arch;
-      mpdSrc = inputs.mpd;
-      stdenv = ccache.stdenv pkgs;
-    }
-  );
+  rmpc-custom = pkgs.callPackage ../../pkgs/rmpc.nix { };
   tereix = ccache.withCcache pkgs (
     arch.withCflags inputs.tereix.packages.${pkgs.stdenv.hostPlatform.system}.default
   );
@@ -35,6 +29,7 @@ in
     ./cli.nix
     ./gui.nix
     ./rmpc.nix
+    ./mpd.nix
     ./music-rename.nix
     ./sysstat.nix
     ./balatro/balatro.nix
