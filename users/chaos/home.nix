@@ -83,6 +83,7 @@ in
         nix-prefetch-github
         shellcheck
         nixSearch
+        libqalculate
 
         # Custom Inputs
         (ccache.withCcache pkgs (
