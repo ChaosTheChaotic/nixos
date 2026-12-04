@@ -7,7 +7,7 @@
 }:
 
 let
-  mpd-minimal = pkgs.callPackage ../../pkgs/mpd-minimal.nix {
+  mpdPackage = pkgs.callPackage ../../pkgs/mpd-minimal.nix {
     inherit arch;
     mpdSrc = inputs.mpd;
     stdenv = ccache.stdenv pkgs;
@@ -15,23 +15,23 @@ let
 
   blissSync = pkgs.callPackage ../../pkgs/bliss-sync.nix { };
 
-  mpdConfTemplate = pkgs.writeText "mpd.conf.in" ''
-    music_directory     "~/Music"
-    playlist_directory  "~/.local/share/mpd/playlists"
-    db_file             "~/.local/share/mpd/database"
-    state_file          "~/.local/share/mpd/state"
+  confTemplate = pkgs.writeText "mpd.conf.in" ''
+        music_directory    "@HOME@/Music"
+        playlist_directory "@DATA@/playlists"
+        db_file            "@DATA@/database"
+        state_file         "@DATA@/state"
 
-    # Unix socket only (the build has TCP disabled)
-    bind_to_address     "@SOCKET@"
+        auto_update "yes"
 
-    auto_update         "yes"
-    # Don't start blasting music at login just because it was playing last time
-    restore_paused      "yes"
+    		# Dont start blasting music at login just because it was left playing last time
+    		restore_paused "yes"
 
-    audio_output {
-      type "pipewire"
-      name "PipeWire"
-    }
+        bind_to_address "@SOCKET@"
+
+        audio_output {
+          type "pipewire"
+          name "PipeWire Output"
+        }
   '';
 
   mpdStart = pkgs.writeShellApplication {
@@ -41,61 +41,71 @@ let
       pkgs.gnused
     ];
     text = ''
-      # Set by systemd because of RuntimeDirectory=mpd (-> $XDG_RUNTIME_DIR/mpd)
-      : "''${RUNTIME_DIRECTORY:?must be started by systemd}"
+      runtime="''${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/mpd"
+      data="''${XDG_DATA_HOME:-$HOME/.local/share}/mpd"
 
-      socket="$RUNTIME_DIRECTORY/socket"
-      conf="$RUNTIME_DIRECTORY/mpd.conf"
+      mkdir -p "$runtime" "$data/playlists" "$HOME/Music"
+      rm -f "$runtime/socket"
 
-      mkdir -p "$HOME/.local/share/mpd/playlists"
-      rm -f "$socket"
-      sed "s|@SOCKET@|$socket|g" ${mpdConfTemplate} > "$conf"
+      sed \
+        -e "s|@SOCKET@|$runtime/socket|g" \
+        -e "s|@DATA@|$data|g" \
+        -e "s|@HOME@|$HOME|g" \
+        ${confTemplate} > "$runtime/mpd.conf"
 
-      exec ${mpd-minimal}/bin/mpd --no-daemon "$conf"
+      exec ${mpdPackage}/bin/mpd --no-daemon --stderr "$runtime/mpd.conf"
+    '';
+  };
+
+  mpdWaitSocket = pkgs.writeShellApplication {
+    name = "mpd-wait-socket";
+    runtimeInputs = [ pkgs.coreutils ];
+    text = ''
+      sock="''${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/mpd/socket"
+      while [ ! -S "$sock" ]; do
+				inotifywait -q -e create,moved_to --format '%f' "$(dirname "$sock")" |
+					grep -Fxq "$(basename "$sock")" || exit 0
+			done
     '';
   };
 in
 {
-  home = {
-    packages = [ pkgs.mpc ];
+  config = {
+    systemd.user.services = {
+      mpd = {
+        Unit = {
+          Description = "Music Player Daemon";
+          After = [ "pipewire.service" ];
+        };
+        Service = {
+          Type = "simple";
+          ExecStart = "${mpdStart}/bin/mpd-start";
+          # For Type=simple, dependants wait for ExecStartPost to finish too
+          ExecStartPost = "${mpdWaitSocket}/bin/mpd-wait-socket";
+          Restart = "on-failure";
+          RestartSec = 2;
+        };
+        Install.WantedBy = [ "default.target" ];
+      };
 
-    # Lets mpc, ncmpcpp, etc. find the daemon without flags
-    # (Values may reference other env vars; this is expanded when the shell sources it.)
-    sessionVariables.MPD_HOST = "$XDG_RUNTIME_DIR/mpd/socket";
-  };
-
-  systemd.user.services = {
-    mpd = {
-      Unit = {
-        Description = "Music Player Daemon";
-        After = [ "pipewire.service" ];
+      bliss-sync = {
+        Unit = {
+          Description = "Keep blissify's database in sync with MPD";
+          Requires = [ "mpd.service" ];
+          After = [ "mpd.service" ];
+          # If mpd is stopped/restarted, follow it
+          PartOf = [ "mpd.service" ];
+        };
+        Service = {
+          ExecStart = "${blissSync}/bin/bliss-sync";
+          # bliss-sync uses blissify-unwrapped + mpc, which both read MPD_HOST
+          # %t is the users XDG_RUNTIME_DIR.
+          Environment = [ "MPD_HOST=%t/mpd/socket" ];
+          Restart = "on-failure";
+          RestartSec = 10;
+        };
+        Install.WantedBy = [ "default.target" ];
       };
-      Service = {
-        Type = "simple";
-        ExecStart = "${mpdStart}/bin/mpd-start";
-        Restart = "on-failure";
-        RestartSec = "2s";
-        RuntimeDirectory = "mpd"; # $XDG_RUNTIME_DIR/mpd, holds socket + rendered config
-        RuntimeDirectoryMode = "0700";
-      };
-      Install.WantedBy = [ "default.target" ];
-    };
-
-    bliss-sync = {
-      Unit = {
-        Description = "Keep blissify database in sync with MPD";
-        After = [ "mpd.service" ];
-        Requires = [ "mpd.service" ];
-        PartOf = [ "mpd.service" ];
-      };
-      Service = {
-        Environment = [ "MPD_HOST=%t/mpd/socket" ];
-        ExecStartPre = "${pkgs.coreutils}/bin/mkdir -p %h/.local/share/bliss-rs";
-        ExecStart = "${blissSync}/bin/bliss-sync";
-        Restart = "on-failure";
-        RestartSec = "10s";
-      };
-      Install.WantedBy = [ "default.target" ];
     };
   };
 }
