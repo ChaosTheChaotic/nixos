@@ -71,6 +71,7 @@ in
 
   fonts = {
     fontconfig.enable = true;
+    enableDefaultPackages = true;
     packages = with pkgs; [
       extraFonts
       nerd-fonts.jetbrains-mono
