@@ -9,6 +9,9 @@
     systemPackages = with pkgs; [
       age
       age-plugin-tpm
+      (pkgs.writeShellScriptBin "steam-tty" ''
+        exec ${pkgs.cage}/bin/cage -s -- steam "$@"
+      '')
     ];
 
     sessionVariables = {

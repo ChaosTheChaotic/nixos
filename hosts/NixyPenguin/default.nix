@@ -65,6 +65,9 @@ in
           stdenv = ccache.stdenv pkgs;
         }
       ))
+      (pkgs.writeShellScriptBin "steam-tty" ''
+        exec ${pkgs.cage}/bin/cage -s -- steam-asahi "$@"
+      '')
       #nvimpager
     ];
 
