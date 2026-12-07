@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -u
+
+source "$UTIL_SCRIPT_DIR/err.sh"
+
+[[ $# -eq 2 ]] || fatal "Usage: $0 PATH1 PATH2" "1"
+
+a=$1
+b=$2
+
+for path in "$a" "$b"; do
+	[[ ! -L "$path" ]] || fatal "Symlinks are not supported: $path" "1"
+	[[ -f "$path" || -d "$path" ]] || fatal "Not an existing regular file or directory: $path" "1"
+done
+
+[[ "$a" != "$b" ]] || fatal "The two paths are identical" "1"
+[[ ! "$a" -ef "$b" ]] || fatal "The two paths refer to the same file or directory" "1"
+
+# Create the temporary location beside the first path
+parent=$(dirname -- "$a")
+tmpdir=$(mktemp -d -- "$parent/.swap.XXXXXX") || fatal "Could not create a temporary directory" "1"
+temp="$tmpdir/item"
+
+# Move the first item aside, then exchange the two paths
+if ! mv -T -- "$a" "$temp"; then
+	rmdir -- "$tmpdir" 2>/dev/null || true
+	fatal "Could not move the first item" "1"
+fi
+
+if ! mv -T -- "$b" "$a"; then
+	mv -T -- "$temp" "$a" || printf 'Could not restore %s; temporary copy remains at %s\n' "$a" "$temp" >&2
+	rmdir -- "$tmpdir" 2>/dev/null || true
+	fatal "Could not move the second item" "1"
+fi
+
+if ! mv -T -- "$temp" "$b"; then
+	# Try to put both items back where they started
+	if mv -T -- "$a" "$b" && mv -T -- "$temp" "$a"; then
+		rmdir -- "$tmpdir" 2>/dev/null || true
+	else
+		printf 'Swap fataled; temporary item remains at %s\n' "$temp" >&2
+	fi
+	fatal "Could not complete the swap" "1"
+fi
+
+rmdir -- "$tmpdir"
+printf 'Swapped %s and %s\n' "$a" "$b"
