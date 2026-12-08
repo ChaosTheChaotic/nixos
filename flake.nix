@@ -122,10 +122,18 @@
                   })
                 ];
               };
+              unsupported = import inputs.nixpkgs {
+                inherit system;
+                config = {
+                  allowUnfree = true;
+                  allowUnsupportedSystem = true;
+                };
+              };
               sharedArgs = {
                 inherit
                   inputs
                   master
+                  unsupported
                   cpuArch
                   consts
                   userName
