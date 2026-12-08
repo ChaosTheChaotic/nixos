@@ -849,11 +849,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796678243,
-        "narHash": "sha256-DKbqkmJOERvaU2tI00wMKTBf/YWfkIAtAivdGkVdf8I=",
+        "lastModified": 1796763225,
+        "narHash": "sha256-StW8DxRybIF+8i6ynFlC9V5/RQuO34ulDNmehmk9y4w=",
         "owner": "ChaosTheChaotic",
         "repo": "framebuffer-browser",
-        "rev": "0f771b262f30efcc7a4311c22a712842da7acc60",
+        "rev": "542a0ce9fd4176f1bfdf2466a18e08cbf71cd682",
         "type": "github"
       },
       "original": {
@@ -2950,11 +2950,11 @@
         "rust-overlay": "rust-overlay_3"
       },
       "locked": {
-        "lastModified": 1796226803,
-        "narHash": "sha256-GfKAfZIgCBwPxvV97HpObuf/uBFP98A3Hm+drWgsR/A=",
+        "lastModified": 1796762372,
+        "narHash": "sha256-pBNUZ4LlMbWlYpnjimJYbBo8G1tbSH9KG965vkMPZuo=",
         "owner": "ChaosTheChaotic",
         "repo": "yacht",
-        "rev": "1793e63477f7ab1301afed36288e796f21fb330f",
+        "rev": "ae2b0034ddac22e8d6ad77071d6df08bab1e7993",
         "type": "github"
       },
       "original": {
