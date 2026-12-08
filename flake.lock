@@ -849,11 +849,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796763225,
-        "narHash": "sha256-StW8DxRybIF+8i6ynFlC9V5/RQuO34ulDNmehmk9y4w=",
+        "lastModified": 1796832151,
+        "narHash": "sha256-Z9K5C5TT+L584/upYjXOmFwYDIzV4a5mKeL5Fn8KDds=",
         "owner": "ChaosTheChaotic",
         "repo": "framebuffer-browser",
-        "rev": "542a0ce9fd4176f1bfdf2466a18e08cbf71cd682",
+        "rev": "afddfa9364be1f84cdda942f2f68e5a08ed1f89a",
         "type": "github"
       },
       "original": {
