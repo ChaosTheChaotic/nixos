@@ -1,5 +1,8 @@
 { pkgs }:
 
+let
+  mpdEnv = import ./mpd-env.nix;
+in
 pkgs.writeShellApplication {
   name = "rmpc";
 
@@ -9,8 +12,7 @@ pkgs.writeShellApplication {
   ];
 
   text = ''
-    RUNTIME_DIR="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
-    SOCKET="$RUNTIME_DIR/mpd/socket"
+    ${mpdEnv.shellEnv}
 
     mkdir -p ~/.lyrics
     mkdir -p /tmp/rmpc/cache
@@ -30,13 +32,17 @@ pkgs.writeShellApplication {
 
     rmpc_args=()
     if [ "$inject_address" -eq 1 ]; then
-      if [ ! -S "$SOCKET" ]; then
-        echo "MPD socket not found at $SOCKET" >&2
-        echo "Is the daemon running?  systemctl --user status mpd" >&2
-        exit 1
-      fi
-      export MPD_HOST="$SOCKET"
-      rmpc_args+=(--address "$SOCKET")
+      # Only a local socket can be checked up front; host:port is passed straight through
+      case "$MPD_HOST" in
+        /*)
+          if [ ! -S "$MPD_HOST" ]; then
+            echo "MPD socket not found at $MPD_HOST" >&2
+            echo "Is the daemon running?  systemctl --user status mpd" >&2
+            exit 1
+          fi
+          ;;
+      esac
+      rmpc_args+=(--address "$MPD_HOST")
     fi
     rmpc_args+=("$@")
 

@@ -1,12 +1,14 @@
 { pkgs }:
 
 let
+  mpdEnv = import ./mpd-env.nix;
   blissify = pkgs.callPackage ./blissify.nix { };
   blissify-unwrapped = blissify.passthru.blissify-unwrapped;
 in
 
-# Keeps blissifys database in step with MPDs.
-# Run as a systemd user service tied to mpd, which provides MPD_HOST pointing at the MPD socket
+# Keeps blissifys database in step with MPDs
+# Resolves the MPD socket itself (see mpd-env.nix), so the systemd unit that runs
+# it only needs After=/BindsTo=mpd.service and no Environment= lines
 pkgs.writeShellApplication {
   name = "bliss-sync";
   runtimeInputs = with pkgs; [
@@ -16,6 +18,8 @@ pkgs.writeShellApplication {
     util-linux
   ];
   text = ''
+    ${mpdEnv.shellEnv}
+
     cfg="$HOME/.local/share/bliss-rs/config.json"
 
     bliss_sync() {
