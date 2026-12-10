@@ -10,6 +10,8 @@
 }:
 
 let
+  mpdEnv = import ./mpd-env.nix;
+
   blissify-unwrapped = rustPlatform.buildRustPackage rec {
     pname = "blissify";
     version = "0.6.1";
@@ -41,7 +43,7 @@ writeShellApplication {
   name = "blissify";
   runtimeInputs = [ coreutils ]; # for id
   text = ''
-    export MPD_HOST="''${XDG_RUNTIME_DIR:-/tmp/rmpc-$(id -u)}/mpd/socket"
+    ${mpdEnv.shellEnv}
     exec ${blissify-unwrapped}/bin/blissify "$@"
   '';
 
