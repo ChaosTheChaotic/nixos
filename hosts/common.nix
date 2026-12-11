@@ -19,6 +19,7 @@ in
 {
 
   imports = [
+    ./common-age.nix
     ../modules/bcon/bcon-module.nix
     ../modules/syncthing.nix
     ../modules/stylix.nix
@@ -27,7 +28,6 @@ in
     ../modules/yacht-bcon
     ../modules/capture/capture.nix
     ../modules/keybinds.nix
-    ./common-age.nix
   ];
 
   environment = {
@@ -58,6 +58,8 @@ in
       jq
       curl
       nix-output-monitor
+      cryptsetup
+      age
       inputs.dix.packages.${pkgs.stdenv.hostPlatform.system}.default
       inputs.nixtopsy.packages.${pkgs.stdenv.hostPlatform.system}.default
     ];
@@ -272,11 +274,17 @@ in
 
         rb() {
           setopt localoptions pipefail
-          local prev
+          local prev rc=1
           prev=$(readlink -f /nix/var/nix/profiles/system)
-          systemd-inhibit --what=handle-lid-switch --why="NixOS rebuild" \
-            nixos-rebuild switch --log-format internal-json --elevate=sudo --flake /etc/nixos |& nom --json
-          local rc=$?
+          # Prompt for the USB passphrase up front, outside the nom pipe
+          agenix-usb open
+          {
+            systemd-inhibit --what=handle-lid-switch --why="NixOS rebuild" \
+              nixos-rebuild switch --log-format internal-json --elevate=sudo --flake /etc/nixos |& nom --json
+            rc=$?
+          } always {
+            agenix-usb close
+          }
           if (( rc == 0 )) && command -v dix >/dev/null 2>&1; then
             dix diff "$prev" /run/current-system --full
           fi
