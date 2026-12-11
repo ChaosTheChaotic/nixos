@@ -6,6 +6,8 @@ let
     t1 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIC8lTCcXQbedc5Z0Y3M4EwGROzdz5ZoeIxCZ/DKwZ2ER"; # Root
     t2 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHNgjfHjKOWgMwjWf3/viQjRKadDpqzuYBkzr8TTSRai"; # chaos
     ttpm = "age1tag1qtlfg5h35ukqvare3v9j0sqwzuek6wvdw6a7pl4due9hl2f4rwa2kvurwy5"; # tpm chip
+
+    usb = "age1kxft799j7a5xvmetfj6wlqqjnkrllqmj3lqqkxyka3rj8yt92sdqd6ejku"; # master usb
   };
 
   getWPfx =
@@ -17,9 +19,9 @@ let
     in
     map (name: keys.${name}) matchedNames;
 
-  all = builtins.attrValues keys;
-  mKeys = getWPfx "m";
-  tKeys = getWPfx "t";
+  all = builtins.attrValues keys ++ [ keys.usb ];
+  mKeys = getWPfx "m" ++ [ keys.usb ];
+  tKeys = getWPfx "t" ++ [ keys.usb ];
 in
 {
   "chaos-passwd-hash.age" = {
