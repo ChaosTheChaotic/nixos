@@ -27,7 +27,6 @@
       url = "github:MusicPlayerDaemon/MPD";
       flake = false;
     };
-    millennium.url = "github:SteamClientHomebrew/Millennium?dir=packages/nix";
     tree-sitter.url = "path:./pkgs/tree-sitter";
     ani-cli = {
       url = "github:pystardust/ani-cli";
