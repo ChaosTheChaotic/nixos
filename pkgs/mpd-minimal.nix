@@ -37,6 +37,7 @@ stdenv.mkDerivation {
     pipewire
     alsa-lib
     tinyalsa
+    libsodium
   ];
 
   mesonFlags = [
