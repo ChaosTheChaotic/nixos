@@ -191,7 +191,6 @@
                 #nix-flatpak.nixosModules.nix-flatpak
                 nix-index-database.nixosModules.default
                 yacht.nixosModules.default
-                { environment.systemPackages = [ agenix.packages.${system}.default ]; }
                 home-manager.nixosModules.home-manager
                 {
                   home-manager.useGlobalPkgs = true;
