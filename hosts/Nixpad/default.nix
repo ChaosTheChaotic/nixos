@@ -49,7 +49,7 @@
 
   programs.steam = {
     enable = true;
-    package = pkgs.millennium-steam;
+    package = pkgs.steamWithMillennium;
 
     protontricks.enable = true;
     extraCompatPackages = with pkgs; [
