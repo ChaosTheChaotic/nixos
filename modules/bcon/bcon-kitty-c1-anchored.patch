@@ -5,9 +5,12 @@ text and survived a screen clear: an image placed near the bottom (e.g. by
 `kitten icat`, which places with C=1 and prints the newlines itself) stayed
 pinned over the prompt. They now use an absolute row, scroll/prune with the
 text and are deleted by ED 2/3. Text writes still do not remove them.
+
+diff --git a/src/main.rs b/src/main.rs
+index a7eadbe..731f1e9 100644
 --- a/src/main.rs
 +++ b/src/main.rs
-@@ -4145,11 +4145,8 @@
+@@ -4296,11 +4296,8 @@ Install seatd/logind or run as root (or set BCON_BACKEND=vt when root). Error: {
              let scrollback_total = grid.scrollback_total();
              let scroll_offset = term.scroll_offset as u64;
              grid.image_placements.iter().filter(|p| p.z < 0 && !p.is_virtual).filter_map(|p| {
@@ -21,7 +24,7 @@ text and are deleted by ED 2/3. Text writes still do not remove them.
                  if display_row < 0 || display_row >= grid.rows() as isize {
                      return None;
                  }
-@@ -5587,9 +5584,7 @@
+@@ -5645,9 +5642,7 @@ Install seatd/logind or run as root (or set BCON_BACKEND=vt when root). Error: {
                  continue;
              }
              let pane_rows = grid.rows();
@@ -32,7 +35,7 @@ text and are deleted by ED 2/3. Text writes still do not remove them.
                  let scrollback_total = grid.scrollback_total();
                  let scroll_offset = term.scroll_offset as u64;
                  (placement.row as i64 - scrollback_total as i64 + scroll_offset as i64) as isize
-@@ -5747,9 +5742,7 @@
+@@ -5715,9 +5710,7 @@ Install seatd/logind or run as root (or set BCON_BACKEND=vt when root). Error: {
                  continue;
              }
              let pane_rows = grid.rows();
@@ -43,23 +46,43 @@ text and are deleted by ED 2/3. Text writes still do not remove them.
                  let scrollback_total = grid.scrollback_total();
                  let scroll_offset = term.scroll_offset as u64;
                  (placement.row as i64 - scrollback_total as i64 + scroll_offset as i64) as isize
+diff --git a/src/terminal/grid.rs b/src/terminal/grid.rs
+index d701672..d3674f9 100644
 --- a/src/terminal/grid.rs
 +++ b/src/terminal/grid.rs
-@@ -1496,9 +1496,8 @@
+@@ -84,7 +84,7 @@ const MAX_GRAPHEME_BYTES: usize = 256;
+ pub struct ImagePlacement {
+     /// Image ID (corresponds to ImageRegistry ID)
+     pub id: u32,
+-    /// Placement row (absolute: cursor_row + scrollback_total at placement time, or screen-relative for overlay)
++    /// Placement row (absolute: cursor_row + scrollback_total at placement time)
+     pub row: u64,
+     /// Placement column (grid coordinates)
+     pub col: usize,
+@@ -1653,8 +1653,9 @@ impl Grid {
                  }
                  // Clear all wrapped flags
                  self.wrapped_lines.fill(false);
--                // Clear non-overlay image placements
--                // Overlay images (C=1) are only removed by explicit Kitty delete command
+-                // Erasing text leaves overlays and virtual placement definitions intact.
 -                self.image_placements.retain(|p| p.overlay || p.is_virtual);
-+                // Like kitty, clearing the screen deletes images (C=1 ones too)
++                // Like kitty, clearing the screen deletes images (C=1 ones too);
++                // virtual placement definitions stay.
 +                self.image_placements.retain(|p| p.is_virtual);
                  // Mark all rows dirty
                  self.mark_all_dirty();
              }
-@@ -1667,12 +1666,12 @@
+@@ -1673,7 +1674,7 @@ impl Grid {
+         // Placements are anchored to absolute rows; drop the ones now gone.
+         let first_screen_row = self.scrollback_total;
+         self.image_placements.retain(|p| {
+-            p.overlay || p.is_virtual || p.row + p.covered_rows() as u64 > first_screen_row
++            p.is_virtual || p.row + p.covered_rows() as u64 > first_screen_row
+         });
+     }
+ 
+@@ -1841,12 +1842,12 @@ impl Grid {
          // Adjust image placements for scroll
-         if top == 0 && bottom == self.rows - 1 {
+         if to_scrollback {
              // Full-screen scroll: increment absolute counter
 -            // Non-overlay images use absolute coords, so no adjustment needed
 +            // Images use absolute coords, so no adjustment needed
@@ -72,25 +95,25 @@ text and are deleted by ED 2/3. Text writes still do not remove them.
                      return true;
                  }
                  p.row + p.height_cells as u64 > min_visible_abs
-@@ -1682,7 +1681,7 @@
-             let abs_top = top as u64 + self.scrollback_total;
+@@ -1857,7 +1858,7 @@ impl Grid {
              let abs_bottom = bottom as u64 + self.scrollback_total;
+             let mut removed = Vec::new();
              self.image_placements.retain_mut(|p| {
 -                if p.overlay || p.is_virtual {
 +                if p.is_virtual {
                      return true;
                  }
                  if p.row >= abs_top && p.row <= abs_bottom {
-@@ -2059,7 +2058,7 @@
-         let abs_top = top as u64 + self.scrollback_total;
+@@ -2225,7 +2226,7 @@ impl Grid {
          let abs_bottom = bottom as u64 + self.scrollback_total;
+         let mut removed = Vec::new();
          self.image_placements.retain_mut(|p| {
 -            if p.overlay || p.is_virtual {
 +            if p.is_virtual {
                  return true;
              }
              if p.row >= abs_top && p.row <= abs_bottom {
-@@ -2491,8 +2490,8 @@
+@@ -2678,8 +2679,8 @@ impl Grid {
          if do_not_move_cursor {
              // C=1: place image at cursor position, do not move cursor
              // Overlay mode: text writes don't remove this image
@@ -101,3 +124,30 @@ text and are deleted by ED 2/3. Text writes still do not remove them.
              let new_col = self.cursor_col;
              let new_row_end = new_row + height_cells as u64;
              let new_col_end = new_col + width_cells;
+@@ -2841,8 +2842,7 @@ impl Grid {
+         // this a pane that prints nothing after the image (yazi's preview,
+         // `img2sixel; sleep`) is never redrawn and the image stays unseen.
+         if let Some(p) = self.image_placements.last() {
+-            let top = if p.overlay { p.row + self.scrollback_total } else { p.row };
+-            self.mark_image_rows_dirty(&[(top, p.covered_rows())]);
++            self.mark_image_rows_dirty(&[(p.row, p.covered_rows())]);
+         }
+ 
+         // A covered placement can share its pixel data with another placement.
+diff --git a/src/terminal/mod.rs b/src/terminal/mod.rs
+index 0c8a6e1..e6cf55f 100644
+--- a/src/terminal/mod.rs
++++ b/src/terminal/mod.rs
+@@ -2578,11 +2578,7 @@ impl Terminal {
+         if p.is_virtual {
+             return true;
+         }
+-        let top = if p.overlay {
+-            p.row as i64
+-        } else {
+-            p.row as i64 - self.grid.scrollback_total() as i64 + self.scroll_offset as i64
+-        };
++        let top = p.row as i64 - self.grid.scrollback_total() as i64 + self.scroll_offset as i64;
+         top + p.covered_rows() as i64 > 0 && top < self.grid.rows() as i64
+     }
+ 

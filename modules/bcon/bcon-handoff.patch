@@ -1,25 +1,20 @@
-diff -ruN a/src/drm/device.rs b/src/drm/device.rs
---- a/src/drm/device.rs	2026-11-17 08:27:38.840600095 +0000
-+++ b/src/drm/device.rs	2026-11-17 08:28:02.593937199 +0000
-@@ -798,6 +798,37 @@
+bcon: display hand-off (`bcon handoff -- CMD`)
+
+Lets an external program (mpv's DRM output, a Qt eglfs browser, ...) own the
+display and hands it back when the program exits. Adds src/handoff.rs, the
+VtSwitcher::reassert helper and the main-loop hand-off handling.
+
+diff --git a/src/drm/device.rs b/src/drm/device.rs
+index 15d36a1..9b42385 100644
+--- a/src/drm/device.rs
++++ b/src/drm/device.rs
+@@ -808,6 +808,30 @@ impl VtSwitcher {
          Ok(())
      }
  
-+    /// Refuse a pending VT release (VT_RELDISP with 0). The switch is cancelled
-+    /// and this VT stays active. Used while an external program owns the display.
-+    pub fn refuse_release(&mut self) -> Result<()> {
-+        let ret = unsafe { libc::ioctl(self.tty_fd, VT_RELDISP, 0 as libc::c_int) };
-+        if ret < 0 {
-+            return Err(anyhow!(
-+                "VT_RELDISP(0) failed: {}",
-+                std::io::Error::last_os_error()
-+            ));
-+        }
-+        Ok(())
-+    }
-+
-+    /// Re-assert process-controlled VT mode and KD_GRAPHICS. A program that took
-+    /// over the display (Qt's VT handler, for one) may have changed either.
++    /// Re-assert process-controlled VT mode, KD_GRAPHICS and the disabled VT
++    /// keyboard. A program that took over the display (Qt's VT handler, for
++    /// one) may have changed any of them.
 +    pub fn reassert(&mut self) {
 +        let mode = VtMode {
 +            mode: VT_PROCESS,
@@ -31,17 +26,24 @@ diff -ruN a/src/drm/device.rs b/src/drm/device.rs
 +        unsafe {
 +            libc::ioctl(self.tty_fd, VT_SETMODE, &mode);
 +            libc::ioctl(self.tty_fd, KDSETMODE, KD_GRAPHICS);
-+            libc::tcflush(self.tty_fd, libc::TCIFLUSH);
 +        }
++        if ORIGINAL_KEYBOARD_MODE.load(Ordering::Relaxed) >= 0 {
++            if let Err(e) = self.set_keyboard_mode(K_OFF) {
++                warn!("Cannot disable VT keyboard: {e}");
++            }
++        }
++        unsafe { libc::tcflush(self.tty_fd, libc::TCIFLUSH) };
 +        self.active = true;
 +    }
 +
      /// Request switch to another VT
      ///
      /// This triggers a VT switch by calling VT_ACTIVATE.
-diff -ruN a/src/handoff.rs b/src/handoff.rs
---- a/src/handoff.rs	1970-01-01 00:00:00.000000000 +0000
-+++ b/src/handoff.rs	2026-11-17 21:41:41.672336707 +0000
+diff --git a/src/handoff.rs b/src/handoff.rs
+new file mode 100644
+index 0000000..c5182a1
+--- /dev/null
++++ b/src/handoff.rs
 @@ -0,0 +1,461 @@
 +//! Display hand-off: let an external program own the display, then take it back.
 +//!
@@ -504,21 +506,22 @@ diff -ruN a/src/handoff.rs b/src/handoff.rs
 +        Err(e) => bail!("waiting for {} failed: {}", cmd[0], e),
 +    }
 +}
-diff -ruN a/src/main.rs b/src/main.rs
---- a/src/main.rs	2026-11-17 08:27:38.758652823 +0000
-+++ b/src/main.rs	2026-11-17 21:41:41.675199986 +0000
-@@ -20,6 +20,8 @@
+diff --git a/src/main.rs b/src/main.rs
+index 731f1e9..40e5cb2 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -20,6 +20,8 @@ mod drawing;
  mod drm;
  mod font;
  mod gpu;
 +#[cfg(target_os = "linux")]
 +mod handoff;
  mod input;
+ mod latency;
  mod pane;
- mod session;
-@@ -1192,6 +1194,18 @@
-     // Check command line arguments
-     let args: Vec<String> = std::env::args().collect();
+@@ -1344,6 +1346,18 @@ fn main() -> Result<()> {
+         return screenshot::write_png(&args[2..]);
+     }
  
 +    // `bcon handoff -- CMD...` is a client mode: it never starts the terminal.
 +    #[cfg(target_os = "linux")]
@@ -535,9 +538,9 @@ diff -ruN a/src/main.rs b/src/main.rs
      // --help
      if args.iter().any(|a| a == "--help" || a == "-h") {
          print_help();
-@@ -2186,6 +2200,22 @@
-     let mut drm_master_ever_held = initial_drm_master;
-     let drm_master_wait_start = Instant::now();
+@@ -2291,6 +2305,22 @@ Install seatd/logind or run as root (or set BCON_BACKEND=vt when root). Error: {
+     let mut present_retry = None;
+     let mut last_present_warning = None;
  
 +    // Display hand-off (`bcon handoff -- CMD`). The socket is always offered so the
 +    // client gets a clear error; requests are refused unless we run the VT backend.
@@ -557,8 +560,8 @@ diff -ruN a/src/main.rs b/src/main.rs
 +
      // Appearance colors (from config, may be overridden by OSC 10/11)
      let config_bg = cfg.appearance.background_rgb();
-     let config_fg = cfg.appearance.foreground_rgb();
-@@ -2399,6 +2429,16 @@
+     let config_cursor = cfg.appearance.cursor_rgb();
+@@ -2479,6 +2509,14 @@ Install seatd/logind or run as root (or set BCON_BACKEND=vt when root). Error: {
                          // Kernel requests us to release the VT.
                          info!("VT release requested");
  
@@ -566,26 +569,24 @@ diff -ruN a/src/main.rs b/src/main.rs
 +                        // would leave the other VT without DRM master, so say no.
 +                        if handoff_active.is_some() {
 +                            info!("VT release refused: display is handed off");
-+                            if let Err(e) = vt_switcher.refuse_release() {
-+                                log::warn!("Failed to refuse VT release: {}", e);
-+                            }
++                            vt_switcher.refuse_release();
 +                            continue;
 +                        }
 +
                          // Send focus out event to terminal applications.
                          if let Err(e) = term.send_focus_event(false) {
                              log::debug!("Failed to send FocusOut event: {}", e);
-@@ -2494,6 +2534,157 @@
-             break;
+@@ -2591,6 +2629,160 @@ Install seatd/logind or run as root (or set BCON_BACKEND=vt when root). Error: {
+             needs_redraw = true;
+             continue 'main_loop;
          }
- 
 +        // ---- Display hand-off ---------------------------------------------------
 +        // `bcon handoff -- CMD` asks us to give the display to CMD (mpv's DRM output,
 +        // a Qt eglfs browser, ...) and to take it back when CMD exits.
 +        #[cfg(target_os = "linux")]
 +        if handoff_active.is_none() && drm_master_held {
 +            if let Some(ref server) = handoff_server {
-+                if let Some(req) = server.poll(term.logged_in_uid()) {
++                if let Some(req) = server.poll(tab_mgr.active_terminal().logged_in_uid()) {
 +                    let vt_ok = target_vt.map(drm::is_vt_active).unwrap_or(false);
 +                    if seatd_manages_drm {
 +                        req.reject("hand-off needs bcon's VT backend (BCON_BACKEND=vt), this one uses libseat");
@@ -593,29 +594,31 @@ diff -ruN a/src/main.rs b/src/main.rs
 +                        req.reject("bcon's VT is not active");
 +                    } else {
 +                        // Needs master, so hide the cursor plane first.
-+                        if use_hw_cursor {
-+                            handoff::hide_hw_cursor(drm_device.as_raw_fd(), unsafe {
-+                                std::mem::transmute::<_, u32>(display_config.crtc_handle)
-+                            });
++                        if hw_cursor.is_some() {
++                            handoff::hide_hw_cursor(
++                                drm_device.as_raw_fd(),
++                                u32::from(display_config.crtc_handle),
++                            );
 +                        }
 +                        let released: Result<(), String> = match req.mode {
 +                            handoff::HandoffMode::Kms => {
 +                                drm_device.drop_master().map_err(|e| e.to_string())
 +                            }
-+                            handoff::HandoffMode::Fb => match saved_crtc {
++                            handoff::HandoffMode::Fb => {
 +                                // Keep master; show the boot (fbdev) framebuffer again.
-+                                Some(ref c) => {
-+                                    c.restore(&drm_device, display_config.crtc_handle);
-+                                    Ok(())
++                                match saved_crtcs.iter().find(|s| s.handle() == display_config.crtc_handle) {
++                                    Some(c) => c.restore(&drm_device).map_err(|e| e.to_string()),
++                                    None => Err("no saved boot framebuffer to show".to_string()),
 +                                }
-+                                None => Err("no saved boot framebuffer to show".to_string()),
-+                            },
++                            }
 +                        };
 +                        match released {
 +                            Ok(()) => {
 +                                info!("handoff: display released ({:?}) to pid {}", req.mode, req.pid);
 +                                drm_master_held = false;
-+                                let _ = term.send_focus_event(false);
++                                pending_input.clear();
++                                key_owners.clear();
++                                let _ = tab_mgr.active_terminal().send_focus_event(false);
 +                                match req.accept() {
 +                                    Ok(h) => handoff_active = Some(h),
 +                                    Err(e) => {
@@ -624,6 +627,9 @@ diff -ruN a/src/main.rs b/src/main.rs
 +                                        if drm_device.set_master().is_ok() {
 +                                            drm_master_held = true;
 +                                        }
++                                        scanout.require_modeset();
++                                        cursor_restore_pending = true;
++                                        let _ = tab_mgr.active_terminal().send_focus_event(true);
 +                                        needs_redraw = true;
 +                                    }
 +                                }
@@ -631,11 +637,7 @@ diff -ruN a/src/main.rs b/src/main.rs
 +                            Err(e) => {
 +                                warn!("handoff: cannot release display: {}", e);
 +                                req.reject(&e);
-+                                if let Some(ref hc) = hw_cursor {
-+                                    hc.show();
-+                                    let (x, y) = display_config.cursor_position(mouse_x, mouse_y);
-+                                    hc.move_to(x, y);
-+                                }
++                                cursor_restore_pending = true;
 +                            }
 +                        }
 +                        continue 'main_loop;
@@ -652,11 +654,13 @@ diff -ruN a/src/main.rs b/src/main.rs
 +            if let Some(h) = handoff_active.as_mut() {
 +                let client_gone = h.poll_client();
 +
-+                tab_mgr.process_all_pty();
++                tab_mgr.process_all_pty(false);
 +
 +                if let Some(ref mut evdev_kb) = evdev_keyboard {
-+                    let (key_events, _mouse_events) = evdev_kb.process_raw_events();
-+                    for raw in &key_events {
++                    pending_input.clear();
++                    evdev_kb.process_raw_events(&mut pending_input);
++                    while let Some(event) = pending_input.pop_front() {
++                        let input::evdev::InputEvent::Key(raw) = event else { continue };
 +                        if !raw.is_press {
 +                            continue;
 +                        }
@@ -708,21 +712,21 @@ diff -ruN a/src/main.rs b/src/main.rs
 +                drm_master_held = true;
 +                info!("handoff: display reclaimed");
 +
-+                // The program may have changed the VT mode or keyboard mode.
++                // The program may have changed the VT mode, keyboard mode or CRTC.
 +                if let Some(ref mut vt_switcher) = vt_switcher {
 +                    vt_switcher.reassert();
 +                }
-+                if let Some(ref hc) = hw_cursor {
-+                    hc.show();
-+                    let (x, y) = display_config.cursor_position(mouse_x, mouse_y);
-+                    hc.move_to(x, y);
++                if let Some(ref mut evdev) = evdev_keyboard {
++                    evdev.resume();
 +                }
++                scanout.require_modeset();
++                cursor_restore_pending = true;
 +                for tab in tab_mgr.tabs.iter_mut() {
 +                    for pane in tab.panes.values_mut() {
 +                        pane.terminal.mark_all_dirty();
 +                    }
 +                }
-+                let _ = tab_mgr.active_terminal_mut().send_focus_event(true);
++                let _ = tab_mgr.active_terminal().send_focus_event(true);
 +                needs_redraw = true;
 +            }
 +
@@ -732,4 +736,4 @@ diff -ruN a/src/main.rs b/src/main.rs
 +
          // Skip most processing if we don't have DRM master (VT switched away)
          if !drm_master_held {
-             // If DRM master was never acquired, check for timeout.
+             if Instant::now() >= next_master_retry {
