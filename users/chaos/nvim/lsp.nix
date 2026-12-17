@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  inputs,
   master,
   tereix,
   decomlatro,
@@ -41,8 +42,28 @@ let
     library = [ "${decomlatro}" ];
     globals = [ ];
   };
+
+  shader-lsp = pkgs.callPackage ../../../pkgs/shader-lsp.nix {
+    lspSrc = inputs.shader-language-server;
+  };
 in
 {
+  extraConfigLua = ''
+    vim.filetype.add({
+      extension = {
+        glsl = "glsl",
+        vert = "glsl",
+        frag = "glsl",
+        geom = "glsl",
+        tesc = "glsl",
+        tese = "glsl",
+        comp = "glsl",
+        hlsl = "hlsl",
+        fx = "hlsl",
+      },
+    })
+  '';
+
   plugins.lspconfig = {
     enable = true;
     package = vp.nvim-lspconfig;
@@ -54,7 +75,9 @@ in
     shellcheck # used by bashls
     go # gopls + gofmt need the go tool
     zig # zigfmt
-    master.odin # ols
+    master.odin
+    # ols
+    shader-lsp
   ];
 
   lsp = {
@@ -156,7 +179,22 @@ in
           "-E"
         ];
       };
-
+      shader_language_server = {
+        enable = true;
+        package = shader-lsp;
+        config = {
+          cmd = [
+            "shader-language-server"
+            "--stdio"
+          ];
+          filetypes = [
+            "hlsl"
+            "glsl"
+            "wgsl"
+          ];
+          root_markers = [ ".git" ];
+        };
+      };
       # Custom language
       tereix = {
         enable = true;

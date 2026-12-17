@@ -1998,7 +1998,8 @@
         "nvp-telescope-nvim": "nvp-telescope-nvim",
         "nvp-tokyonight-nvim": "nvp-tokyonight-nvim",
         "nvp-tree-sitter-tereix": "nvp-tree-sitter-tereix",
-        "nvp-vim-kitty": "nvp-vim-kitty"
+        "nvp-vim-kitty": "nvp-vim-kitty",
+        "shader-language-server": "shader-language-server"
       },
       "locked": {
         "path": "./users/chaos/nvim",
@@ -2061,11 +2062,11 @@
     "nvp-conform-nvim": {
       "flake": false,
       "locked": {
-        "lastModified": 1796857379,
-        "narHash": "sha256-4DEh636DNtCnICt6j8OxUuvVFr+63lACRPm11zIfXn8=",
+        "lastModified": 1797175827,
+        "narHash": "sha256-H+dMabvktcebpdmAZCqUfXZ5ZT8C3lEyCzFhEoLJXbw=",
         "owner": "stevearc",
         "repo": "conform.nvim",
-        "rev": "a4938f667f36de219b97becb363c6d2296150ef2",
+        "rev": "d016443b1275c990cb7b278777e1129ee403191f",
         "type": "github"
       },
       "original": {
@@ -2141,11 +2142,11 @@
     "nvp-gitsigns-nvim": {
       "flake": false,
       "locked": {
-        "lastModified": 1796901606,
-        "narHash": "sha256-nfGu+DgGyotDTHUXXyp9G4ksVaxE4kk55jcMe1J9E1k=",
+        "lastModified": 1797329879,
+        "narHash": "sha256-Og9AryGxxU4qme6VAeNxO7HjqSeMLS0V6WF4UA8CrnI=",
         "owner": "lewis6991",
         "repo": "gitsigns.nvim",
-        "rev": "18afa45c4ca6dc8aaf6dacaca7559fc5c290cb48",
+        "rev": "af9d944f1975414b5642cc189fb80af65f04d547",
         "type": "github"
       },
       "original": {
@@ -2237,11 +2238,11 @@
     "nvp-nvim-lspconfig": {
       "flake": false,
       "locked": {
-        "lastModified": 1797033047,
-        "narHash": "sha256-StKOCnVWl3HBsiMtV/hbOJ8GONtBz0dZT7ueoyBGZzI=",
+        "lastModified": 1797472888,
+        "narHash": "sha256-7IMGECXlBc6icomhfLHE7F5yf/faQCVDVwqWwcHxWQI=",
         "owner": "neovim",
         "repo": "nvim-lspconfig",
-        "rev": "679e0746bcc04d523235fe5c3af5a11bd5edf75d",
+        "rev": "6658acf2ccc5234cc779207df69e0c82abb6b5f4",
         "type": "github"
       },
       "original": {
@@ -2269,11 +2270,11 @@
     "nvp-nvim-treesitter": {
       "flake": false,
       "locked": {
-        "lastModified": 1796730802,
-        "narHash": "sha256-8gh5e999a6qPcdVouqFAxrNJ8s8ItYZCV8Jz4lsQqko=",
+        "lastModified": 1797115879,
+        "narHash": "sha256-Rw3NbqtgvwuOHHBVzz7SvJDqjNGvSNUhtoWbUxCjf7Q=",
         "owner": "nvim-treesitter",
         "repo": "nvim-treesitter",
-        "rev": "a7250f678e38943f12cd72c6d962ad564626c0aa",
+        "rev": "194492ac65136f5ad94e1815624cc8c2c59851c1",
         "type": "github"
       },
       "original": {
@@ -2286,11 +2287,11 @@
     "nvp-nvim-web-devicons": {
       "flake": false,
       "locked": {
-        "lastModified": 1796689775,
-        "narHash": "sha256-CqxISTy1gsc90HgHpPxqBJBCwPTNnDjd6B9OZ9p2JLk=",
+        "lastModified": 1797385109,
+        "narHash": "sha256-bitxLyxFFiofhoe5RBvoXilGjI1vIZrP7UhEtSny1HY=",
         "owner": "nvim-tree",
         "repo": "nvim-web-devicons",
-        "rev": "ff24e6b2dca4468aceb55418aa6938273dadb8eb",
+        "rev": "a4ae0b8c865d28e45eb364168ec0548cc54ab82b",
         "type": "github"
       },
       "original": {
@@ -2366,11 +2367,11 @@
     "nvp-tokyonight-nvim": {
       "flake": false,
       "locked": {
-        "lastModified": 1795958234,
-        "narHash": "sha256-St4visVKXjDxXBapCa8c+TomBbQps4EtkO3mDTyBUK0=",
+        "lastModified": 1797446450,
+        "narHash": "sha256-3ElLJIfDoV+/OwG+d/KGFOEiY2AfPm5X/7Rm3TwadUM=",
         "owner": "folke",
         "repo": "tokyonight.nvim",
-        "rev": "d8e9ca64c0b8e574051f14bf1486ecd12b81de89",
+        "rev": "590951094a8f0b422b17c45788500fd719de86aa",
         "type": "github"
       },
       "original": {
@@ -2530,6 +2531,22 @@
       "original": {
         "owner": "oxalica",
         "repo": "rust-overlay",
+        "type": "github"
+      }
+    },
+    "shader-language-server": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796766904,
+        "narHash": "sha256-skj7o80xONMizKi90nSC0NEGWMaQubfM3gsmlOpajkI=",
+        "owner": "antaalt",
+        "repo": "shader-sense",
+        "rev": "7e36e9dcb7d8f26b79cbc505f78897a93528f68a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "antaalt",
+        "repo": "shader-sense",
         "type": "github"
       }
     },

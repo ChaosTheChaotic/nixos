@@ -11,6 +11,10 @@
       url = "github:saghen/blink.cmp";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    shader-language-server = {
+      url = "github:antaalt/shader-sense";
+      flake = false;
+    };
     # All nvp-* should be picked up by nixvim
     nvp-tokyonight-nvim = {
       url = "github:folke/tokyonight.nvim";
