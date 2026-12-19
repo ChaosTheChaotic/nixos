@@ -21,6 +21,15 @@ let
       --scheme history \
       --bind 'ctrl-y:execute-silent(nix-search-tv source {} | yacht copy 2>/dev/null || true)'
   '';
+
+  rustToolchain = (
+    (pkgs.extend (inputs.rust-overlay.overlays.default)).rust-bin.stable.latest.default.override {
+      extensions = [
+        "rust-src"
+        "rust-analyzer"
+      ];
+    }
+  );
 in
 {
   imports = [
@@ -102,6 +111,13 @@ in
 
         (pkgs.callPackage ../../pkgs/blissify.nix { })
       ];
+
+      activation.linkNixRustToolchain = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        ${pkgs.rustup}/bin/rustup toolchain link nix ${rustToolchain} || \
+          echo "Warning: could not register Nix toolchain with rustup" >&2
+        ${pkgs.rustup}/bin/rustup default nix || \
+          echo "Warning: could not set nix as default rustup toolchain" >&2
+      '';
     };
 
     programs = {

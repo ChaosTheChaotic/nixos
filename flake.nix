@@ -57,6 +57,7 @@
       url = "github:manic-systems/dix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    rust-overlay.url = "github:oxalica/rust-overlay";
     nixtopsy.url = "github:manic-systems/nixtopsy";
     ltyr.url = "github:ChaosTheChaotic/ltyr";
     balatro.url = "path:./users/chaos/balatro";
