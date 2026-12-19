@@ -1,16 +1,36 @@
 bcon: anchor C=1 image placements to the text, like kitty
 
 C=1 placements used a screen-relative row, so they did not scroll with the
-text and survived a screen clear: an image placed near the bottom (e.g. by
-`kitten icat`, which places with C=1 and prints the newlines itself) stayed
-pinned over the prompt. They now use an absolute row, scroll/prune with the
-text and are deleted by ED 2/3. Text writes still do not remove them.
+text: an image placed near the bottom (e.g. by `kitten icat`, which places
+with C=1 and prints the newlines itself) stayed pinned over the prompt. They
+now use an absolute row, scroll/prune/reflow with the text and are deleted by
+ED 2/3. Text writes still do not remove them.
 
+Rebased on 1.9.0: also covers position deletes, relative placements,
+resize/reflow, placement_in_view and the DRM video fast path.
+
+diff --git a/src/drm/video.rs b/src/drm/video.rs
+index 2241406..7a1a2c3 100644
+--- a/src/drm/video.rs
++++ b/src/drm/video.rs
+@@ -254,11 +254,7 @@ pub fn candidate<'a>(
+     {
+         return None;
+     }
+-    let row = if p.overlay {
+-        p.row
+-    } else {
+-        p.row.checked_sub(grid.scrollback_total())?
+-    };
++    let row = p.row.checked_sub(grid.scrollback_total())?;
+     let x = left + p.col as f32 * cw + p.offset_x as f32;
+     let y = top + row as f32 * ch + p.offset_y as f32;
+     if x < 0. || y < 0. || x.fract() != 0. || y.fract() != 0. {
 diff --git a/src/main.rs b/src/main.rs
-index a7eadbe..731f1e9 100644
+index 03454a5..3a48efa 100644
 --- a/src/main.rs
 +++ b/src/main.rs
-@@ -4296,11 +4296,8 @@ Install seatd/logind or run as root (or set BCON_BACKEND=vt when root). Error: {
+@@ -5695,11 +5695,8 @@ Install seatd/logind or run as root (or set BCON_BACKEND=vt when root). Error: {
              let scrollback_total = grid.scrollback_total();
              let scroll_offset = term.scroll_offset as u64;
              grid.image_placements.iter().filter(|p| p.z < 0 && !p.is_virtual).filter_map(|p| {
@@ -24,7 +44,7 @@ index a7eadbe..731f1e9 100644
                  if display_row < 0 || display_row >= grid.rows() as isize {
                      return None;
                  }
-@@ -5645,9 +5642,7 @@ Install seatd/logind or run as root (or set BCON_BACKEND=vt when root). Error: {
+@@ -7046,9 +7043,7 @@ Install seatd/logind or run as root (or set BCON_BACKEND=vt when root). Error: {
                  continue;
              }
              let pane_rows = grid.rows();
@@ -35,7 +55,7 @@ index a7eadbe..731f1e9 100644
                  let scrollback_total = grid.scrollback_total();
                  let scroll_offset = term.scroll_offset as u64;
                  (placement.row as i64 - scrollback_total as i64 + scroll_offset as i64) as isize
-@@ -5715,9 +5710,7 @@ Install seatd/logind or run as root (or set BCON_BACKEND=vt when root). Error: {
+@@ -7125,9 +7120,7 @@ Install seatd/logind or run as root (or set BCON_BACKEND=vt when root). Error: {
                  continue;
              }
              let pane_rows = grid.rows();
@@ -47,10 +67,10 @@ index a7eadbe..731f1e9 100644
                  let scroll_offset = term.scroll_offset as u64;
                  (placement.row as i64 - scrollback_total as i64 + scroll_offset as i64) as isize
 diff --git a/src/terminal/grid.rs b/src/terminal/grid.rs
-index d701672..d3674f9 100644
+index 542680f..519ac3e 100644
 --- a/src/terminal/grid.rs
 +++ b/src/terminal/grid.rs
-@@ -84,7 +84,7 @@ const MAX_GRAPHEME_BYTES: usize = 256;
+@@ -93,7 +93,7 @@ const MAX_IMAGE_PLACEMENTS: usize = 4096;
  pub struct ImagePlacement {
      /// Image ID (corresponds to ImageRegistry ID)
      pub id: u32,
@@ -59,19 +79,21 @@ index d701672..d3674f9 100644
      pub row: u64,
      /// Placement column (grid coordinates)
      pub col: usize,
-@@ -1653,8 +1653,9 @@ impl Grid {
-                 }
-                 // Clear all wrapped flags
-                 self.wrapped_lines.fill(false);
--                // Erasing text leaves overlays and virtual placement definitions intact.
--                self.image_placements.retain(|p| p.overlay || p.is_virtual);
-+                // Like kitty, clearing the screen deletes images (C=1 ones too);
-+                // virtual placement definitions stay.
-+                self.image_placements.retain(|p| p.is_virtual);
+@@ -2433,11 +2433,10 @@ impl Grid {
+                 self.break_history_wrap();
+                 // Like kitty, clear every image on screen, C=1 ones included,
+                 // so `clear` works. Virtual placements and images already in
+-                // the scrollback stay (overlays are screen-relative).
++                // the scrollback stay.
+                 let first_screen_row = self.scrollback_total;
+                 self.image_placements.retain(|p| {
+-                    p.is_virtual
+-                        || (!p.overlay && p.row + p.covered_rows() as u64 <= first_screen_row)
++                    p.is_virtual || p.row + p.covered_rows() as u64 <= first_screen_row
+                 });
                  // Mark all rows dirty
                  self.mark_all_dirty();
-             }
-@@ -1673,7 +1674,7 @@ impl Grid {
+@@ -2461,7 +2460,7 @@ impl Grid {
          // Placements are anchored to absolute rows; drop the ones now gone.
          let first_screen_row = self.scrollback_total;
          self.image_placements.retain(|p| {
@@ -80,7 +102,7 @@ index d701672..d3674f9 100644
          });
      }
  
-@@ -1841,12 +1842,12 @@ impl Grid {
+@@ -2641,12 +2640,12 @@ impl Grid {
          // Adjust image placements for scroll
          if to_scrollback {
              // Full-screen scroll: increment absolute counter
@@ -95,7 +117,7 @@ index d701672..d3674f9 100644
                      return true;
                  }
                  p.row + p.height_cells as u64 > min_visible_abs
-@@ -1857,7 +1858,7 @@ impl Grid {
+@@ -2657,7 +2656,7 @@ impl Grid {
              let abs_bottom = bottom as u64 + self.scrollback_total;
              let mut removed = Vec::new();
              self.image_placements.retain_mut(|p| {
@@ -104,7 +126,7 @@ index d701672..d3674f9 100644
                      return true;
                  }
                  if p.row >= abs_top && p.row <= abs_bottom {
-@@ -2225,7 +2226,7 @@ impl Grid {
+@@ -3144,7 +3143,7 @@ impl Grid {
          let abs_bottom = bottom as u64 + self.scrollback_total;
          let mut removed = Vec::new();
          self.image_placements.retain_mut(|p| {
@@ -113,8 +135,8 @@ index d701672..d3674f9 100644
                  return true;
              }
              if p.row >= abs_top && p.row <= abs_bottom {
-@@ -2678,8 +2679,8 @@ impl Grid {
-         if do_not_move_cursor {
+@@ -3707,8 +3706,8 @@ impl Grid {
+         if cursor == ImageCursor::Stay {
              // C=1: place image at cursor position, do not move cursor
              // Overlay mode: text writes don't remove this image
 -            // Overlay uses screen-relative row (doesn't scroll with text)
@@ -124,7 +146,7 @@ index d701672..d3674f9 100644
              let new_col = self.cursor_col;
              let new_row_end = new_row + height_cells as u64;
              let new_col_end = new_col + width_cells;
-@@ -2841,8 +2842,7 @@ impl Grid {
+@@ -3823,8 +3822,7 @@ impl Grid {
          // this a pane that prints nothing after the image (yazi's preview,
          // `img2sixel; sleep`) is never redrawn and the image stays unseen.
          if let Some(p) = self.image_placements.last() {
@@ -134,11 +156,193 @@ index d701672..d3674f9 100644
          }
  
          // A covered placement can share its pixel data with another placement.
+@@ -3997,8 +3995,7 @@ impl Grid {
+         self.image_placements.retain(|p| {
+             let keep = p.is_virtual || p.id != id || p.placement_id != placement_id;
+             if !keep {
+-                let top = if p.overlay { p.row + self.scrollback_total } else { p.row };
+-                removed.push((top, p.covered_rows()));
++                removed.push((p.row, p.covered_rows()));
+             }
+             keep
+         });
+@@ -4027,7 +4024,7 @@ impl Grid {
+         // Delete placements that are completely outside the visible area
+         let screen_bottom_abs = self.scrollback_total + self.rows as u64;
+         self.image_placements.retain(|p| {
+-            if p.overlay || p.is_virtual {
++            if p.is_virtual {
+                 return true;
+             }
+             p.row < screen_bottom_abs
+@@ -4056,7 +4053,7 @@ impl Grid {
+             for p in &mut self.image_placements {
+                 let (cols, rows) = p.cells(w, h);
+                 p.width_cells = cols;
+-                if !p.is_virtual && self.alternate_screen.is_none() && !p.overlay && p.parent_id == 0 {
++                if !p.is_virtual && self.alternate_screen.is_none() && p.parent_id == 0 {
+                     height_changed |= p.height_cells != rows;
+                 } else {
+                     p.height_cells = rows;
+@@ -4132,10 +4129,10 @@ impl Grid {
+         self.scroll_top = 0;
+         self.scroll_bottom = new_rows.saturating_sub(1);
+ 
+-        // The saved main screen is resized on restore. Screen-relative
+-        // overlays and virtual definitions do not follow text reflow.
++        // The saved main screen is resized on restore. Virtual definitions
++        // do not follow text reflow.
+         if !reflowed && new_rows < old_rows {
+-            self.image_placements.retain(|p| p.is_virtual || p.overlay || p.parent_id != 0
++            self.image_placements.retain(|p| p.is_virtual || p.parent_id != 0
+                 || p.row < self.scrollback_total + new_rows as u64);
+         }
+         if reflowed || new_rows < old_rows {
+@@ -4166,7 +4163,7 @@ impl Grid {
+         // A width change that touches only blank padding needs no line
+         // reconstruction. Reject cuts through wide cells or styled spans.
+         if !height_changed && new_cols > 0 && new_rows == self.rows && self.scrollback.len() <= self.max_scrollback
+-            && self.image_placements.iter().all(|p| p.overlay || p.is_virtual || p.parent_id != 0 || p.col < new_cols)
++            && self.image_placements.iter().all(|p| p.is_virtual || p.parent_id != 0 || p.col < new_cols)
+             && !self.scrollback_wrapped.iter().chain(&self.wrapped_lines).any(|&v| v)
+             && self.scrollback.iter().chain(&self.cells).all(|row| {
+                 if let Some(cells) = row.cells.get() {
+@@ -4199,7 +4196,7 @@ impl Grid {
+         // End of the current image block in source and destination rows.
+         let (mut source_end, mut dest_end) = (0usize, 0usize);
+         for (i, p) in placements.iter_mut().enumerate() {
+-            if p.overlay || p.is_virtual || p.parent_id != 0 { continue; }
++            if p.is_virtual || p.parent_id != 0 { continue; }
+             if let Some(row) = p.row.checked_sub(oldest_line) {
+                 anchors.push((row as usize, i));
+             } else if let Some((w, h)) = self.image_cell_size {
+@@ -4372,7 +4369,7 @@ impl Grid {
+         self.scrollback_total = oldest_line + screen_start as u64;
+         let retained_start = self.scrollback_total - self.scrollback.len() as u64;
+         placements.retain(|p| {
+-            p.is_virtual || p.overlay || p.parent_id != 0
++            p.is_virtual || p.parent_id != 0
+                 || (p.row + p.covered_rows() as u64 > retained_start
+                     && p.row < self.scrollback_total + new_rows as u64)
+         });
+@@ -5389,6 +5386,52 @@ mod tests {
+         assert_eq!(ids, vec![1]);
+     }
+ 
++    #[test]
++    fn overlay_scrolls_with_the_text_and_goes_with_ed3() {
++        let mut g = make_grid();
++        // Some history first, so absolute and screen rows differ.
++        g.cursor_row = g.rows - 1;
++        for _ in 0..3 {
++            g.linefeed();
++        }
++        assert_eq!(g.scrollback_total(), 3);
++        g.cursor_col = 0;
++        g.place_image(1, 0, 20, 20, 10, 20, ImageCursor::Stay, 0, 0, 0, 0, 0, 0, 0, 0, 0);
++        // The row is absolute, like a normal placement's.
++        let row = (g.rows - 1) as u64 + 3;
++        assert_eq!(g.image_placements[0].row, row);
++        g.linefeed();
++        g.linefeed();
++        let p = &g.image_placements[0];
++        assert_eq!(p.row, row);
++        assert_eq!(p.row - g.scrollback_total(), (g.rows - 3) as u64);
++        // Scrolled into the scrollback it is still there, until ED 3.
++        for _ in 0..g.rows {
++            g.linefeed();
++        }
++        assert_eq!(g.image_placements.len(), 1);
++        g.erase_in_display(3);
++        assert!(g.image_placements.is_empty());
++    }
++
++    #[test]
++    fn overlay_scrolls_off_with_its_scroll_region() {
++        let mut g = make_grid();
++        g.cursor_row = g.rows - 1;
++        for _ in 0..3 {
++            g.linefeed();
++        }
++        g.set_scroll_region(2, 10);
++        g.cursor_row = 5;
++        g.cursor_col = 0;
++        g.place_image(1, 0, 20, 20, 10, 20, ImageCursor::Stay, 0, 0, 0, 0, 0, 0, 0, 0, 0);
++        assert_eq!(g.image_placements[0].row, 3 + 5);
++        g.scroll_up(2);
++        assert_eq!(g.image_placements[0].row, 3 + 3);
++        g.scroll_up(10);
++        assert!(g.image_placements.is_empty());
++    }
++
+     #[test]
+     fn overlay_dedup_same_position() {
+         let mut g = make_grid();
 diff --git a/src/terminal/mod.rs b/src/terminal/mod.rs
-index 0c8a6e1..e6cf55f 100644
+index f94d157..ecf4192 100644
 --- a/src/terminal/mod.rs
 +++ b/src/terminal/mod.rs
-@@ -2578,11 +2578,7 @@ impl Terminal {
+@@ -521,12 +521,6 @@ pub struct ImageRegistry {
+     placed: std::collections::HashSet<u32>,
+ }
+ 
+-/// The row a placement stores for `screen_row`: overlays (C=1) keep
+-/// screen-relative rows, others absolute ones.
+-fn placement_row(placement: &grid::ImagePlacement, screen_row: u64, scrollback: u64) -> u64 {
+-    if placement.overlay { screen_row } else { screen_row + scrollback }
+-}
+-
+ fn image_byte_size(image: &TerminalImage) -> usize {
+     image.data.capacity()
+         + image.frames.iter().map(|f| f.data.capacity()).sum::<usize>()
+@@ -1904,7 +1898,7 @@ impl Terminal {
+                         let sb = self.grid.scrollback_total();
+                         let col = self.grid.cursor_col;
+                         self.grid.image_placements.retain(|p| {
+-                            let abs_row = placement_row(p, screen_row, sb);
++                            let abs_row = screen_row + sb;
+                             p.is_virtual || !(abs_row >= p.row && abs_row < p.row + p.height_cells as u64
+                               && col >= p.col && col < p.col + p.width_cells)
+                         });
+@@ -1915,7 +1909,7 @@ impl Terminal {
+                         let screen_row = params.y.saturating_sub(1) as u64;
+                         let sb = self.grid.scrollback_total();
+                         self.grid.image_placements.retain(|p| {
+-                            let abs_row = placement_row(p, screen_row, sb);
++                            let abs_row = screen_row + sb;
+                             p.is_virtual || !(abs_row >= p.row && abs_row < p.row + p.height_cells as u64
+                               && col >= p.col && col < p.col + p.width_cells)
+                         });
+@@ -1932,7 +1926,7 @@ impl Terminal {
+                         let screen_row = params.y.saturating_sub(1) as u64;
+                         let sb = self.grid.scrollback_total();
+                         self.grid.image_placements.retain(|p| {
+-                            let abs_row = placement_row(p, screen_row, sb);
++                            let abs_row = screen_row + sb;
+                             p.is_virtual || !(abs_row >= p.row && abs_row < p.row + p.height_cells as u64)
+                         });
+                     }
+@@ -1948,7 +1942,7 @@ impl Terminal {
+                         let sb = self.grid.scrollback_total();
+                         let z = params.z_index;
+                         self.grid.image_placements.retain(|p| {
+-                            let abs_row = placement_row(p, screen_row, sb);
++                            let abs_row = screen_row + sb;
+                             p.is_virtual || !(abs_row >= p.row && abs_row < p.row + p.height_cells as u64
+                               && col >= p.col && col < p.col + p.width_cells
+                               && p.z == z)
+@@ -2141,8 +2135,8 @@ impl Terminal {
+             height_cells: 0,
+             pixel_width: width,
+             pixel_height: height,
+-            // Rows count the same way as the parent's (screen or absolute);
+-            // the cursor never moves for a relative placement.
++            // Inherits the parent's C=1 flag; the cursor never moves for a
++            // relative placement.
+             overlay: parent_overlay,
+             z: spec.z,
+             offset_x: spec.cell_x,
+@@ -3184,11 +3178,7 @@ impl Terminal {
          if p.is_virtual {
              return true;
          }
@@ -151,3 +355,25 @@ index 0c8a6e1..e6cf55f 100644
          top + p.covered_rows() as i64 > 0 && top < self.grid.rows() as i64
      }
  
+@@ -3215,7 +3205,7 @@ impl Terminal {
+             return None;
+         }
+         let image = self.images.get(p.id)?;
+-        let top = if p.overlay { p.row } else { p.row.checked_sub(self.grid.scrollback_total())? };
++        let top = p.row.checked_sub(self.grid.scrollback_total())?;
+         let top = usize::try_from(top).ok()?;
+         let height = (p.offset_y as f32 + p.draw_size(cell_w, cell_h).1) / cell_h;
+         let end = top.saturating_add(height.ceil() as usize).saturating_add(1);
+@@ -4719,7 +4709,11 @@ mod review_regression_tests {
+         assert!(!t.images.contains(sixel));
+         assert_eq!(t.grid.image_placements.len(), 1);
+         let p = &t.grid.image_placements[0];
+-        assert_eq!((p.id, p.row, p.col), (4, 2, 0));
++        // C=1 images are anchored to their line of text: the line below
++        // "ij" after the reflow, which is absolute row 4 (screen row 3).
++        assert_eq!((p.id, p.row, p.col), (4, 4, 0));
++        assert_eq!(p.row - t.grid.scrollback_total(), 3);
++        assert_eq!(row_text(&t, 2).trim_end(), "ij");
+         feed(&mut t, b"\x1b_Ga=p,i=5,q=2\x1b\\");
+         assert!(t.grid.references_image(5));
+     }

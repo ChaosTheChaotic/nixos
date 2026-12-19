@@ -21,12 +21,6 @@ let
           (p.url or "")
           != "https://github.com/FEX-Emu/FEX/commit/e1ae133ddd31959b9050b619714950996f21c4ac.patch"
         ) (oldAttrs.patches or [ ]);
-
-        postPatch = (oldAttrs.postPatch or "") + ''
-          substituteInPlace CMakeLists.txt \
-            --replace-fail "DEPENDS guest-libs-32" "" \
-            --replace-fail "DEPENDS guest-libs" ""
-        '';
       })
     );
   };

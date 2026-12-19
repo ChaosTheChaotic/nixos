@@ -22,7 +22,7 @@
 
 rustPlatform.buildRustPackage rec {
   pname = "bcon";
-  version = "1.4.0";
+  version = "1.10.0";
 
   src =
     if bconSrc != null then
@@ -32,7 +32,7 @@ rustPlatform.buildRustPackage rec {
         owner = "sanohiro";
         repo = "bcon";
         rev = "v${version}";
-        hash = "sha256-Mv/FEFUYVPDk1h4P2s6a0s9ioGakzOxERJCk+vQcYr8=";
+        hash = "sha256-8Nge6rIqXaxb5nY7MroJ9h6woLGggFYxjk4R6cAq7tk=";
       };
 
   cargoLock = {
@@ -48,15 +48,16 @@ rustPlatform.buildRustPackage rec {
   ];
 
   postPatch = ''
-        find . -type f -name '*.rs' -exec sed -i 's|"/bin/login"|"/run/current-system/sw/bin/login"|g' {} +
+    find . -type f -name '*.rs' -exec sed -i 's|"/bin/login"|"/run/current-system/sw/bin/login"|g' {} +
+    grep -q '/run/current-system/sw/bin/login' src/terminal/pty.rs \
+      || { echo "bcon patch: login path not found in src/terminal/pty.rs" >&2; exit 1; }
 
-    		sed -i '/0x2328/a\
-    0x23ED..=0x23EF |\
-    0x23F1..=0x23F2 |' src/font/emoji.rs
-
-        sed -z -E -i 's/(let mut ligature_drawn = false;[[:space:]]*if matches!\(font_style, )font::lcd_atlas::FontStyle::Regular\)/\1font::lcd_atlas::FontStyle::Regular | font::lcd_atlas::FontStyle::Bold)/' src/main.rs
-        grep -q 'FontStyle::Regular | font::lcd_atlas::FontStyle::Bold' src/main.rs \
-          || { echo "bcon patch: ligature style gate not found in src/main.rs" >&2; exit 1; }
+    # Shape ligatures in bold text too. Multi-codepoint clusters (combining marks,
+    # variation selectors) keep using the regular-only cluster path, so bold
+    # text with those still gets bold glyphs.
+    sed -z -E -i 's/(let mut shaped_drawn = false;[[:space:]]*if matches!\(font_style, )font::lcd_atlas::FontStyle::Regular\)([[:space:]]*\{[[:space:]]*if grapheme\.len\(\) > first_char\.len_utf8\(\))/\1font::lcd_atlas::FontStyle::Regular | font::lcd_atlas::FontStyle::Bold)\2 \&\& matches!(font_style, font::lcd_atlas::FontStyle::Regular)/' src/main.rs
+    grep -q 'FontStyle::Regular | font::lcd_atlas::FontStyle::Bold' src/main.rs \
+      || { echo "bcon patch: ligature style gate not found in src/main.rs" >&2; exit 1; }
   '';
 
   nativeBuildInputs = [

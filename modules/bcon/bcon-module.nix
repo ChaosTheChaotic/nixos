@@ -152,6 +152,9 @@ in
 
           environment = {
             BCON_BACKEND = "vt";
+            # Act as a persistent login console: wait for a monitor before
+            # claiming the VT and start a new login when the last one exits.
+            BCON_LOGIN_CONSOLE = "1";
             RUST_LOG = cfg.logLevel;
             LD_LIBRARY_PATH = graphicsLibs;
           }
@@ -186,6 +189,7 @@ in
               "CAP_SETPCAP"
               "CAP_DAC_OVERRIDE"
               "CAP_AUDIT_WRITE"
+              "CAP_KILL" # lets bcon terminate user-owned children (PTY reaper, hand-off)
               "CAP_CHOWN"
               "CAP_FOWNER"
               "CAP_SYS_RESOURCE"
