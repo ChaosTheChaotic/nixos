@@ -20,7 +20,6 @@ in
 
   imports = [
     ./common-age.nix
-    ../modules/bcon/bcon-module.nix
     ../modules/syncthing.nix
     ../modules/stylix.nix
     ../modules/palette.nix
@@ -313,7 +312,6 @@ in
 
     bcon = {
       enable = true;
-      src = inputs.bcon;
 
       ttys = [
         "tty1"

@@ -37,10 +37,7 @@
       url = "github:thatwhichisdev/steam-asahi";
       inputs.nixpkgs.follows = "nixpkgs-master";
     };
-    bcon = {
-      url = "github:sanohiro/bcon";
-      flake = false;
-    };
+    bcon.url = "github:ChaosTheChaotic/bcon/personal";
     stylix.url = "github:nix-community/stylix";
     fbb = {
       url = "github:ChaosTheChaotic/framebuffer-browser";
@@ -87,6 +84,7 @@
       fbb,
       clogite,
       yacht,
+      bcon,
       ...
     }@inputs:
     {
@@ -191,6 +189,7 @@
                 #nix-flatpak.nixosModules.nix-flatpak
                 nix-index-database.nixosModules.default
                 yacht.nixosModules.default
+                bcon.nixosModules.bcon
                 home-manager.nixosModules.home-manager
                 {
                   home-manager.useGlobalPkgs = true;
