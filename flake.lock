@@ -642,11 +642,11 @@
         "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1797696714,
-        "narHash": "sha256-daVksXZWjgms9tEcPnQaZPnwdvckCWFoJc5RmF4yO8c=",
+        "lastModified": 1797773523,
+        "narHash": "sha256-p36pCsXOItA2S75PxxVD2+J7aJr0nlNAsGibfaSSomY=",
         "owner": "ChaosTheChaotic",
         "repo": "bcon",
-        "rev": "6ab94e913ea2cfcda686b82532ea576492e416f7",
+        "rev": "5945b3d43759714c887837d8a4ac8cd00cbad220",
         "type": "github"
       },
       "original": {
