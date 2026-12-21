@@ -336,10 +336,10 @@ in
           split_right = [ "ctrl+shift+enter" ];
           split_down = [ "ctrl+shift+l" ];
           close_pane = [ "ctrl+shift+w" ];
-          pane_left = [ "ctrl+w+left" ];
-          pane_right = [ "ctrl+w+right" ];
-          pane_down = [ "ctrl+w+down" ];
-          pane_up = [ "ctrl+w+up" ];
+          pane_left = [ "ctrl+shift+left" ];
+          pane_right = [ "ctrl+shift+right" ];
+          pane_down = [ "ctrl+shift+down" ];
+          pane_up = [ "ctrl+shift+up" ];
         };
         paths.screenshot_dir = "~/Screenshots";
       };
