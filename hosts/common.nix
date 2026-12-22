@@ -61,6 +61,10 @@ in
       age
       inputs.dix.packages.${pkgs.stdenv.hostPlatform.system}.default
       inputs.nixtopsy.packages.${pkgs.stdenv.hostPlatform.system}.default
+
+      (pkgs.writeShellScriptBin "cageRun" ''
+        exec ${pkgs.cage}/bin/cage -s -- "$@"
+      '')
     ];
     shells = with pkgs; [ zsh ];
     variables = {

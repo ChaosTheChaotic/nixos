@@ -60,7 +60,7 @@ in
         }
       ))
       (pkgs.writeShellScriptBin "steam-tty" ''
-        exec ${pkgs.cage}/bin/cage -s -- steam-asahi "$@"
+        cageRun steam-asahi "$@"
       '')
       #nvimpager
     ];

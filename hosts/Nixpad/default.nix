@@ -10,7 +10,7 @@
       age
       age-plugin-tpm
       (pkgs.writeShellScriptBin "steam-tty" ''
-        exec ${pkgs.cage}/bin/cage -s -- steam "$@"
+        cageRun steam "$@"
       '')
     ];
 
