@@ -294,6 +294,9 @@ in
           return $rc
         }
       '';
+      shellInit = ''
+        disable stat 2>/dev/null
+      '';
     };
     direnv = {
       enable = true;
