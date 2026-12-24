@@ -65,6 +65,13 @@
     };
     rust-overlay.url = "github:oxalica/rust-overlay";
     nixtopsy.url = "github:manic-systems/nixtopsy";
+    concord = {
+      url = "github:chojs23/concord";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        rust-overlay.follows = "rust-overlay";
+      };
+    };
     ltyr.url = "github:ChaosTheChaotic/ltyr";
     balatro.url = "path:./users/chaos/balatro";
     nvim = {

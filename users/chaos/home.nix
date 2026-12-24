@@ -179,7 +179,7 @@ in
           package = pkgs.symlinkJoin {
             name = "concord-with-token";
             paths = [
-              (pkgs.concord-tui.overrideAttrs (old: {
+              (inputs.concord.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
                 patches = (old.patches or [ ]) ++ [ ../../patches/concord-spoof-windows.patch ];
                 # The tests assert the host OS
                 doCheck = false;
