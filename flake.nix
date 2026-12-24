@@ -20,8 +20,14 @@
       url = "github:z-shell/F-Sy-H";
       flake = false;
     };
-    clogite.url = "github:chaosthechaotic/clogite";
-    tereix.url = "github:chaosthechaotic/tereix";
+    clogite = {
+      url = "github:chaosthechaotic/clogite";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    tereix = {
+      url = "github:chaosthechaotic/tereix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     lovely-injector.url = "git+https://github.com/ethangreen-dev/lovely-injector?submodules=1";
     mpd = {
       url = "github:MusicPlayerDaemon/MPD";

@@ -40,10 +40,6 @@
       url = "github:xzbdmw/colorful-menu.nvim";
       flake = false;
     };
-    nvp-nvim-treesitter = {
-      url = "github:nvim-treesitter/nvim-treesitter/main";
-      flake = false;
-    };
     nvp-tree-sitter-tereix = {
       url = "github:ChaosTheChaotic/tree-sitter-tereix";
       flake = false;

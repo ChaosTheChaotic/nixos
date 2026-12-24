@@ -16,7 +16,7 @@ pkgs.rustPlatform.buildRustPackage rec {
     else
       lspSrc;
 
-  cargoHash = "sha256-z1SNKTiv/+SE4XMNsQ4lXLg/zawVzr4+S698So3jLGU=";
+  cargoHash = "sha256-RCu1pSaIM5L7wzK+WMcMPc09KBTtIzgRJbuM74Hy6Dw=";
 
   doCheck = false;
 

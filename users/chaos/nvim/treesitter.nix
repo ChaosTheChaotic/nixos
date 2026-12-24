@@ -4,7 +4,6 @@
   inputs,
   pkgs,
   lib,
-  vp,
   ...
 }:
 
@@ -13,6 +12,7 @@ let
     "asm"
     "bash"
     "c"
+    "comment"
     "cpp"
     "css"
     "csv"
@@ -88,7 +88,7 @@ let
   };
 
   # nvim-treesitter keeps queries in runtime/queries expose them at the plugin root so they land on the runtimepath
-  treesitter = vp.nvim-treesitter.overrideAttrs (old: {
+  treesitter = pkgs.vimPlugins.nvim-treesitter.overrideAttrs (old: {
     postInstall = (old.postInstall or "") + ''
       if [ -d $out/runtime/queries ] && [ ! -e $out/queries ]; then
         ln -s $out/runtime/queries $out/queries

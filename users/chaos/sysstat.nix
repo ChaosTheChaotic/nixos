@@ -1,10 +1,11 @@
 {
   pkgs,
+  master,
   ...
 }:
 
 let
-  sysstat = pkgs.callPackage ../../pkgs/sysstat/sysstat.nix { };
+  sysstat = pkgs.callPackage ../../pkgs/sysstat/sysstat.nix { pkgs = master; };
 in
 {
   systemd.user.services.sysstat = {
