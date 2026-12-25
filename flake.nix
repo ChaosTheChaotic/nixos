@@ -20,10 +20,7 @@
       url = "github:z-shell/F-Sy-H";
       flake = false;
     };
-    clogite = {
-      url = "github:chaosthechaotic/clogite";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    clogite.url = "github:chaosthechaotic/clogite";
     tereix = {
       url = "github:chaosthechaotic/tereix";
       inputs.nixpkgs.follows = "nixpkgs";
