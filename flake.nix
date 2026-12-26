@@ -35,7 +35,6 @@
       url = "github:pystardust/ani-cli";
       flake = false;
     };
-    # TODO: Check if there is a way to run steam and games w/o a whole compositor
     steam-asahi = {
       url = "github:thatwhichisdev/steam-asahi";
       inputs.nixpkgs.follows = "nixpkgs-master";
