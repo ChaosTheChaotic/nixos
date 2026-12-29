@@ -72,8 +72,6 @@ stdenv.mkDerivation (finalAttrs: {
   pname = "naev";
   version = "0.13.5";
 
-  RUSTC = "${rustc}/bin/rustc";
-  CARGO = "${cargo}/bin/cargo";
   CARGO_NET_OFFLINE = "true";
   OPENSSL_NO_VENDOR = "1";
   LIBSSH2_SYS_USE_PKG_CONFIG = "1";
@@ -179,25 +177,37 @@ stdenv.mkDerivation (finalAttrs: {
   '';
 
   postConfigure = ''
+    # cargoSetupHook wrote its config in $NIX_BUILD_TOP (/build), because
+    # postUnpack runs *before* stdenv cds into the source root.
     mkdir -p cargo-home
+    cfg="$NIX_BUILD_TOP/.cargo/config.toml"
+    [ -f "$cfg" ] || cfg="$NIX_BUILD_TOP/$sourceRoot/.cargo/config.toml"
+    cp "$cfg" cargo-home/config.toml
 
-    if [ -f "$sourceRoot/.cargo/config.toml" ]; then
-      cp "$sourceRoot/.cargo/config.toml" cargo-home/config.toml
-    elif [ -f "$sourceRoot/.cargo/config" ]; then
-      cp "$sourceRoot/.cargo/config" cargo-home/config.toml
-    else
-      FOUND_CONFIG=$(find "$NIX_BUILD_TOP" -name "config.toml" | grep ".cargo" | head -n 1)
-      if [ -n "$FOUND_CONFIG" ]; then
-        cp "$FOUND_CONFIG" cargo-home/config.toml
-      else
-        echo "Error: cargoSetupHook did not generate an offline configuration."
-        exit 1
-      fi
-    fi
+    # Meson generates the workspace Cargo.toml in the build dir (cwd here).
+    cp ${./Cargo.lock} Cargo.lock
+  '';
 
-    cp ${./Cargo.lock} Cargo.lock 2>/dev/null || true
-    mkdir -p src
-    cp ${./Cargo.lock} src/Cargo.lock 2>/dev/null || true
+  buildPhase = ''
+    runHook preBuild
+
+    # Pass 1: build the C libs and run cargo (produces the dependency rlibs).
+    # The final naev link fails because cargo 1.100 no longer puts deps in
+    # src/release/deps. Ignore that failure.
+    TERM=dumb ninja -j"$NIX_BUILD_CORES" $ninjaFlags || true
+
+    # cargo 1.100 scatters rlibs across build/<pkg>/<hash>/out dirs. Feed every
+    # dir that actually contains an rlib/.so to the final rustc via the wrapper.
+    export NIX_RUSTFLAGS="$(
+      find "$PWD" \( -name '*.rlib' -o -name '*.so' \) -printf '-L dependency=%h\n' \
+        | sort -u | tr '\n' ' '
+    )"
+
+    # Pass 2: cargo's fingerprint is unchanged, so nothing recompiles; only the
+    # failed naev link re-runs, now able to find anyhow & co.
+    TERM=dumb ninja -j"$NIX_BUILD_CORES" $ninjaFlags
+
+    runHook postBuild
   '';
 
   meta = {
