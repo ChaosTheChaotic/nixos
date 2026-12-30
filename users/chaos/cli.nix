@@ -29,7 +29,15 @@
         lfs.enable = true;
       };
       gh.enable = true;
-      uv.enable = true;
+      uv = {
+        enable = true;
+        python = {
+          default = [ "3.15" ];
+          versions = [ "3.15" ];
+          prune = true;
+        };
+        tool.prune = true;
+      };
       lazygit = {
         enable = true;
         enableZshIntegration = true;

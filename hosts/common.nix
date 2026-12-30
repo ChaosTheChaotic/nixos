@@ -206,9 +206,7 @@ in
   };
 
   services = {
-    upower = {
-      enable = true;
-    };
+    upower.enable = true;
     zerotierone = {
       enable = true;
       joinNetworks = [ "8d1c312afa2aad91" ];
