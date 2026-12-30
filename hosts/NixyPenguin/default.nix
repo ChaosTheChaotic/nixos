@@ -90,7 +90,12 @@ in
 
   hardware.asahi = {
     enable = true;
-    peripheralFirmwareDirectory = ../../firmware;
+    peripheralFirmwareDirectory =
+      (fetchTree {
+        type = "path";
+        path = "/boot/vendorfw/";
+        narHash = "sha256-ISgRQRTk6cY9HpSRQHYV0fzIqcxKN/RYtSONVhiv2gY=";
+      }).outPath;
     setupAsahiSound = true;
   };
 
