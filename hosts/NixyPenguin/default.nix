@@ -7,30 +7,7 @@
   ...
 }:
 
-let
-  ubootAsahiFix = final: prev: {
-    uboot-asahi = prev.uboot-asahi.overrideAttrs (old: {
-      makeFlags = (old.makeFlags or [ ]) ++ [ "DTC=${final.buildPackages.dtc}/bin/dtc" ];
-    });
-  };
-  fexOverlay = final: prev: {
-    fex = ccache.withCmakeLauncher final (
-      prev.fex.overrideAttrs (oldAttrs: {
-        patches = builtins.filter (
-          p:
-          (p.url or "")
-          != "https://github.com/FEX-Emu/FEX/commit/e1ae133ddd31959b9050b619714950996f21c4ac.patch"
-        ) (oldAttrs.patches or [ ]);
-      })
-    );
-  };
-in
 {
-  nixpkgs.overlays = [
-    ubootAsahiFix
-    fexOverlay
-  ];
-
   boot.kernelPackages = lib.mkForce (
     let
       pinnedPkgs = import nixpkgs-pinned-kernel {
@@ -39,7 +16,6 @@ in
         overlays = [
           ccache.overlay
           inputs.nixos-apple-silicon.overlays.apple-silicon-overlay
-          ubootAsahiFix
         ];
       };
     in
