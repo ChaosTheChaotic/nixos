@@ -98,7 +98,7 @@ local function hardwareCursor(name)
 end
 
 -- ===== state =====
-local mode, state = "hardware", "Cursor"
+local mode, state = "software", "Cursor"
 
 local function apply()
 	if mode == "hardware" then
