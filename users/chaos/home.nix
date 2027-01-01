@@ -125,7 +125,10 @@ in
       yacht = {
         enable = true;
         ttyWrap = true;
-        handoff = [ "fbbrowser" ];
+        handoff = [
+          "fbbrowser"
+          "naev"
+        ];
       };
       clogite = {
         enable = true;
