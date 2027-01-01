@@ -52,6 +52,7 @@
           callPackage ../../pkgs/naev/naev.nix {
             scalefactorPatch = true;
             stdenv = ccache.stdenv pkgs;
+            softwareCursor = true;
           }
         )
       ))
