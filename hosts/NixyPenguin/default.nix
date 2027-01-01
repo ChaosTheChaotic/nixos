@@ -26,6 +26,15 @@
           KCPPFLAGS = arch.nixCflags;
           KRUSTFLAGS = arch.rustFlags;
         };
+
+        postPatch = (old.postPatch or "") + ''
+          # Rewrite ".cpu <base>+<ext>" inline asm directives to ".arch_extension <ext>"
+          # so PAuth survives when building with -mcpu=apple-m1.
+          grep -rl --include='*.c' --include='*.h' -E '\.cpu[[:space:]]+generic\+lse' . \
+            | while IFS= read -r f; do
+                sed -i -E 's/\.cpu[[:space:]]+generic\+lse/.arch_extension lse/g' "$f"
+              done
+        '';
       });
     in
     pinnedPkgs.linuxPackagesFor optimizedKernel
