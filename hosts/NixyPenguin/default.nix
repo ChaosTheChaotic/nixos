@@ -4,6 +4,7 @@
   inputs,
   nixpkgs-pinned-kernel,
   ccache,
+  arch,
   ...
 }:
 
@@ -18,8 +19,16 @@
           inputs.nixos-apple-silicon.overlays.apple-silicon-overlay
         ];
       };
+
+      optimizedKernel = pinnedPkgs.linux-asahi.kernel.overrideAttrs (old: {
+        env = (old.env or { }) // {
+          KCFLAGS = arch.nixCflags;
+          KCPPFLAGS = arch.nixCflags;
+          KRUSTFLAGS = arch.rustFlags;
+        };
+      });
     in
-    pinnedPkgs.linux-asahi
+    pinnedPkgs.linuxPackagesFor optimizedKernel
   );
 
   environment = {

@@ -5,7 +5,7 @@
     nixpkgs.url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst";
     nixpkgs-pinned-kernel.url = "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1155246.0a961f2ba865/nixexprs.tar.zst";
     nixpkgs-master.url = "github:NixOS/nixpkgs/master";
-    nixos-apple-silicon.url = "github:nix-community/nixos-apple-silicon/e5d94979fb391482fa77bfc644cd4ead7cf256e8"; # TODO: Check and remove lock on this and pinned kernel once binary cache is back
+    nixos-apple-silicon.url = "github:nix-community/nixos-apple-silicon/c74322744e8e291a9c1c38f5046e2aed440e408a"; # TODO: Check and remove lock on this and pinned kernel once binary cache is back
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
