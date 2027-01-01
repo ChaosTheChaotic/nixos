@@ -14,7 +14,10 @@
 
   programs.balatro = {
     enable = true;
-    package = master.balatro;
+    package = inputs.cursix.lib.wrapWithCursix {
+      inherit pkgs;
+      package = master.balatro;
+    };
     src-path = null;
     mods = {
       enable = true;

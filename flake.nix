@@ -78,6 +78,10 @@
       url = "github:ChaosTheChaotic/yacht";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    cursix = {
+      url = "github:ChaosTheChaotic/cursix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
