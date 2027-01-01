@@ -48,10 +48,12 @@
       muvm
       # TODO: See if this can be used without wayland
       (ccache.withSccache pkgs (
-        callPackage ../../pkgs/naev/naev.nix {
-          scalefactorPatch = true;
-          stdenv = ccache.stdenv pkgs;
-        }
+        arch.withAll (
+          callPackage ../../pkgs/naev/naev.nix {
+            scalefactorPatch = true;
+            stdenv = ccache.stdenv pkgs;
+          }
+        )
       ))
       (pkgs.writeShellScriptBin "steam-tty" ''
         cageRun steam-asahi "$@"
