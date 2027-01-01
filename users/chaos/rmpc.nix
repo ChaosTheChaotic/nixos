@@ -182,12 +182,12 @@
               "<C-s>s":    Save(kind: Modal(all: false, duplicates_strategy: Ask)),
               "<C-s>a":    Save(kind: Modal(all: true, duplicates_strategy: Ask)),
               "r":         Rate(),
+              "C":         JumpToCurrent(),
             },
             queue: {
               "d":     Delete,
               "D":     DeleteAll,
               "<CR>":  Play,
-              "C":     JumpToCurrent,
               "X":     Shuffle,
             },
           ),
