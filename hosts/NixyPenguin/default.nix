@@ -46,16 +46,18 @@
       asahi-btsync
       asahi-wifisync
       muvm
-      # TODO: See if this can be used without wayland
-      (ccache.withSccache pkgs (
-        arch.withAll (
-          callPackage ../../pkgs/naev/naev.nix {
-            scalefactorPatch = true;
-            stdenv = ccache.stdenv pkgs;
-            softwareCursor = true;
-          }
-        )
-      ))
+      (inputs.cursix.lib.wrapWithCursix {
+        inherit pkgs;
+        package = ccache.withSccache pkgs (
+          arch.withAll (
+            callPackage ../../pkgs/naev/naev.nix {
+              scalefactorPatch = true;
+              stdenv = ccache.stdenv pkgs;
+              softwareCursor = true;
+            }
+          )
+        );
+      })
       (pkgs.writeShellScriptBin "steam-tty" ''
         cageRun steam-asahi "$@"
       '')
