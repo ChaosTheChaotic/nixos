@@ -347,6 +347,7 @@ NAEV_CURSOR_EOF
   postFixup = ''
     wrapProgram "$out/bin/naev" \
       --set SDL_OPENGL_FORCE_SRGB_FRAMEBUFFER skip \
+      --set SDL_KMSDRM_ATOMIC 0 \
       --prefix LD_LIBRARY_PATH : "${addDriverRunpath.driverLink}/lib:${
         lib.makeLibraryPath [
           libgbm
